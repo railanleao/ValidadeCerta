@@ -1,6 +1,38 @@
 ﻿@page "/"
+@using ValidadeCerta.Domain.Entities
+@inject StoreService StoreService
 
 <PageTitle>Validade Certa</PageTitle>
 
 <h1>Ofertas perto de você</h1>
-<p>Em breve: produtos com desconto perto da validade nos comércios do seu bairro.</p>
+<p class="muted">Em breve: produtos com desconto perto da validade nos comércios do seu bairro.</p>
+
+<section class="stores" aria-labelledby="stores-title">
+    <h2 id="stores-title">Lojas participantes</h2>
+
+    @if (stores.Count == 0)
+    {
+        <p class="muted">Nenhuma loja participante ainda.</p>
+    }
+    else
+    {
+        <ul class="offer-grid store-cards">
+            @foreach (var store in stores)
+            {
+                <li class="store-card">
+                    <Icon Name="store" Size="24" />
+                    <div>
+                        <strong>@store.Name</strong>
+                        <p class="muted">@store.Type · @store.Address</p>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    private List<Store> stores = [];
+
+    protected override async Task OnInitializedAsync() => stores = await StoreService.ListVisibleInShowcaseAsync();
+}

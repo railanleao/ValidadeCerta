@@ -20,7 +20,7 @@ internal static class TestData
             location: new Point(-49.9, -6.07),
             whatsApp: "94999999999",
             openingHours: "07:00-20:00",
-            document: "12345678000199");
+            document: "11.222.333/0001-81");
         store.Approve();
         return store;
     }

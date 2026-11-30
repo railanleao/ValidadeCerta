@@ -1,0 +1,43 @@
+@using System.Globalization
+
+<div id="@Id"
+     class="store-map"
+     style="height: @(Height)px"
+     data-store-map
+     data-editable="@(Editable ? "true" : "false")"
+     data-lat="@Format(Latitude)"
+     data-lng="@Format(Longitude)"
+     data-lat-input="@LatitudeInputId"
+     data-lng-input="@LongitudeInputId"
+     role="application"
+     aria-label="@Label">
+    <noscript>Ative o JavaScript para usar o mapa.</noscript>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = string.Empty;
+
+    [Parameter]
+    public double? Latitude { get; set; }
+
+    [Parameter]
+    public double? Longitude { get; set; }
+
+    [Parameter]
+    public bool Editable { get; set; }
+
+    [Parameter]
+    public string? LatitudeInputId { get; set; }
+
+    [Parameter]
+    public string? LongitudeInputId { get; set; }
+
+    [Parameter]
+    public int Height { get; set; } = 280;
+
+    [Parameter]
+    public string Label { get; set; } = "Mapa com a localização da loja";
+
+    private static string? Format(double? value) => value?.ToString("0.######", CultureInfo.InvariantCulture);
+}

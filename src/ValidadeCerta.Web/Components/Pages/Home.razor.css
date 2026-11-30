@@ -1,0 +1,28 @@
+.stores {
+    margin-top: var(--space-8);
+}
+
+.store-cards {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.store-card {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    color: var(--color-primary);
+}
+
+.store-card strong {
+    color: var(--color-text);
+}
+
+.store-card p {
+    margin: 0;
+}

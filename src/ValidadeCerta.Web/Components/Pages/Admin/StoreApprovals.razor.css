@@ -1,0 +1,33 @@
+.store-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.store-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-height: var(--touch-target);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.store-item:hover {
+    border-color: var(--color-primary);
+}
+
+.store-item-name {
+    font-weight: 700;
+}
+
+.empty {
+    margin-top: var(--space-6);
+}

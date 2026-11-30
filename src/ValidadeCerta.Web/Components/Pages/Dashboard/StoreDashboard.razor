@@ -1,0 +1,37 @@
+@page "/painel"
+@attribute [Authorize(Policy = IdentityServiceCollectionExtensions.StoreOwnerPolicy)]
+@using ValidadeCerta.Domain.Entities
+@inject StoreService StoreService
+
+<PageTitle>Painel da loja · Validade Certa</PageTitle>
+
+<h1>Painel da loja</h1>
+
+@if (store is null)
+{
+    <div class="auth-card stack">
+        <h2>Cadastre sua loja</h2>
+        <p class="muted">Informe os dados e marque a localização no mapa. Depois da aprovação, seus produtos aparecem na vitrine.</p>
+        <Button Href="painel/loja" Icon="store" FullWidth="true">Cadastrar loja</Button>
+    </div>
+}
+else
+{
+    <StoreStatusNotice Store="store" />
+
+    <section class="store-summary">
+        <h2>@store.Name</h2>
+        <p class="muted">@store.Type · @store.Address</p>
+        <Button Href="painel/loja" Variant="ButtonVariant.Secondary" Icon="sliders-horizontal">Editar dados da loja</Button>
+    </section>
+}
+
+@code {
+    private Store? store;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+        => store = await StoreService.GetByOwnerAsync(HttpContext.User.GetUserId());
+}
