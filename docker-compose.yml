@@ -34,6 +34,10 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Default: "Host=db;Port=5432;Database=${POSTGRES_DB:-validadecerta};Username=${POSTGRES_USER:-vc};Password=${POSTGRES_PASSWORD:-vc_dev_123}"
+      Admin__Email: ${ADMIN_EMAIL:-}
+      Admin__Password: ${ADMIN_PASSWORD:-}
+      Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Authentication__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
       DOTNET_USE_POLLING_FILE_WATCHER: "true"
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
     ports:

@@ -1,0 +1,46 @@
+@page "/conta"
+@attribute [Authorize]
+@using System.Security.Claims
+@using ValidadeCerta.Infrastructure.Identity
+
+<PageTitle>Minha conta · Validade Certa</PageTitle>
+
+<h1>Minha conta</h1>
+
+<AuthorizeView>
+    <div class="auth-card stack">
+        <p class="account-email">
+            <Icon Name="user" />
+            <span>@context.User.FindFirstValue(ClaimTypes.Email)</span>
+        </p>
+
+        <div class="account-roles">
+            @if (context.User.IsInRole(Roles.Consumer))
+            {
+                <Badge Variant="BadgeVariant.Success">Consumidor</Badge>
+            }
+            @if (context.User.IsInRole(Roles.StoreOwner))
+            {
+                <Badge Variant="BadgeVariant.Success" Icon="store">Lojista</Badge>
+            }
+            @if (context.User.IsInRole(Roles.Admin))
+            {
+                <Badge Variant="BadgeVariant.Discount" Icon="badge-check">Admin</Badge>
+            }
+        </div>
+
+        @if (context.User.IsInRole(Roles.StoreOwner))
+        {
+            <Button Href="painel" Variant="ButtonVariant.Secondary" Icon="store" FullWidth="true">Painel da loja</Button>
+        }
+        @if (context.User.IsInRole(Roles.Admin))
+        {
+            <Button Href="admin" Variant="ButtonVariant.Secondary" Icon="badge-check" FullWidth="true">Administração</Button>
+        }
+
+        <form action="conta/sair" method="post">
+            <AntiforgeryToken />
+            <Button Type="submit" Variant="ButtonVariant.Text" FullWidth="true">Sair</Button>
+        </form>
+    </div>
+</AuthorizeView>

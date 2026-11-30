@@ -1,0 +1,163 @@
+@page "/conta/login-externo"
+@using System.ComponentModel.DataAnnotations
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Identity
+@using ValidadeCerta.Infrastructure.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+@inject AccountService AccountService
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Concluir cadastro · Validade Certa</PageTitle>
+
+<div class="auth-card">
+    <h1>Concluir cadastro</h1>
+    <p class="muted">Você entrou com o @ProviderDisplayName. Confirme seus dados para criar a conta.</p>
+
+    <StatusMessage Message="@errorMessage" />
+
+    <EditForm Model="Input" method="post" OnValidSubmit="CreateAccountAsync" FormName="external-login" class="form">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="alert alert-error validation-errors" />
+
+        <div class="field">
+            <label for="name">Nome completo</label>
+            <InputText id="name" @bind-Value="Input.FullName" class="input" autocomplete="name" aria-required="true" />
+        </div>
+
+        <div class="field">
+            <label for="email">E-mail</label>
+            <input id="email" value="@email" class="input" readonly />
+        </div>
+
+        <label class="check">
+            <InputCheckbox @bind-Value="Input.IsStoreOwner" />
+            <span>Tenho um comércio e quero anunciar produtos</span>
+        </label>
+
+        <label class="check">
+            <InputCheckbox @bind-Value="Input.AcceptTerms" />
+            <span>Li e aceito os <a href="termos" target="_blank">Termos de Uso</a> e a <a href="privacidade" target="_blank">Política de Privacidade</a></span>
+        </label>
+
+        <Button Type="submit" FullWidth="true">Criar conta</Button>
+    </EditForm>
+</div>
+
+@code {
+    public const string Route = "/conta/login-externo";
+    public const string LoginCallbackAction = "LoginCallback";
+
+    private string? errorMessage;
+    private string? email;
+    private ExternalLoginInfo? externalLoginInfo;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm]
+    private InputModel Input { get; set; } = default!;
+
+    [SupplyParameterFromQuery]
+    private string? RemoteError { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Action { get; set; }
+
+    private string? ProviderDisplayName => externalLoginInfo?.ProviderDisplayName;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new();
+
+        if (RemoteError is not null)
+        {
+            RedirectManager.RedirectToWithStatus("entrar", "Não foi possível entrar com a conta externa.", HttpContext);
+            return;
+        }
+
+        externalLoginInfo = await SignInManager.GetExternalLoginInfoAsync();
+        if (externalLoginInfo is null)
+        {
+            RedirectManager.RedirectToWithStatus("entrar", "Não foi possível carregar os dados do login externo.", HttpContext);
+            return;
+        }
+
+        email = externalLoginInfo.Principal.FindFirstValue(ClaimTypes.Email);
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            RedirectManager.RedirectToWithStatus("entrar", "A conta externa não informou um e-mail.", HttpContext);
+            return;
+        }
+
+        if (HttpMethods.IsGet(HttpContext.Request.Method))
+        {
+            if (Action != LoginCallbackAction)
+            {
+                RedirectManager.RedirectTo("entrar");
+                return;
+            }
+
+            await SignInExistingUserAsync();
+        }
+    }
+
+    private async Task SignInExistingUserAsync()
+    {
+        var result = await SignInManager.ExternalLoginSignInAsync(
+            externalLoginInfo!.LoginProvider,
+            externalLoginInfo.ProviderKey,
+            isPersistent: false,
+            bypassTwoFactor: true);
+
+        if (result.Succeeded)
+        {
+            RedirectManager.RedirectTo(ReturnUrl);
+            return;
+        }
+
+        if (result.IsLockedOut)
+        {
+            RedirectManager.RedirectToWithStatus("entrar", "Conta bloqueada temporariamente. Tente mais tarde.", HttpContext);
+            return;
+        }
+
+        Input.FullName = externalLoginInfo.Principal.FindFirstValue(ClaimTypes.Name) ?? string.Empty;
+    }
+
+    private async Task CreateAccountAsync()
+    {
+        if (externalLoginInfo is null || email is null)
+        {
+            RedirectManager.RedirectToWithStatus("entrar", "Não foi possível carregar os dados do login externo.", HttpContext);
+            return;
+        }
+
+        var (result, user) = await AccountService.CreateWithExternalLoginAsync(
+            new NewAccount(Input.FullName, email, Input.IsStoreOwner),
+            externalLoginInfo);
+
+        if (!result.Succeeded)
+        {
+            errorMessage = string.Join(" ", result.Errors.Select(e => e.Description).Distinct());
+            return;
+        }
+
+        await SignInManager.SignInAsync(user, isPersistent: false, externalLoginInfo.LoginProvider);
+        RedirectManager.RedirectTo(Input.IsStoreOwner ? "painel" : ReturnUrl);
+    }
+
+    private sealed class InputModel
+    {
+        [Required(ErrorMessage = "Informe seu nome.")]
+        [StringLength(120, ErrorMessage = "O nome deve ter até 120 caracteres.")]
+        public string FullName { get; set; } = string.Empty;
+
+        public bool IsStoreOwner { get; set; }
+
+        [Range(typeof(bool), "true", "true", ErrorMessage = "É preciso aceitar os Termos de Uso e a Política de Privacidade.")]
+        public bool AcceptTerms { get; set; }
+    }
+}
