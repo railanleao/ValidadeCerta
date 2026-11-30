@@ -1,0 +1,30 @@
+<span class="expiration expiration-@Level.ToString().ToLowerInvariant()">
+    <ValidadeCerta.Web.Components.UI.Icon Name="@(Level == ExpirationLevel.Today ? "triangle-alert" : "clock")" Size="14" />
+    @Text
+</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public int DaysRemaining { get; set; }
+
+    private ExpirationLevel Level => DaysRemaining switch
+    {
+        <= 1 => ExpirationLevel.Today,
+        <= 3 => ExpirationLevel.Attention,
+        _ => ExpirationLevel.Calm,
+    };
+
+    private string Text => DaysRemaining switch
+    {
+        <= 0 => "Vence hoje",
+        1 => "Vence amanhã",
+        _ => $"Vence em {DaysRemaining} dias",
+    };
+
+    private enum ExpirationLevel
+    {
+        Calm,
+        Attention,
+        Today,
+    }
+}

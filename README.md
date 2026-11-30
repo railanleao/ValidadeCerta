@@ -228,15 +228,15 @@ Faixas padrão (configuráveis por loja):
 
 | Token | Hex | Uso |
 |---|---|---|
-| `--cor-primaria` | `#15803D` | Marca, cabeçalho, links, confirmações |
-| `--cor-primaria-clara` | `#DCFCE7` | Fundos de destaque verde |
-| `--cor-acao` | `#C2410C` | Botão "Reservar", badge de desconto |
-| `--cor-acao-clara` | `#FFEDD5` | Fundos de destaque laranja |
-| `--cor-fundo` | `#FAF7F2` | Fundo da página (creme) |
-| `--cor-superficie` | `#FFFFFF` | Cards |
-| `--cor-texto` | `#1C1917` | Texto principal |
-| `--cor-texto-suave` | `#57534E` | Texto secundário |
-| `--cor-borda` | `#E7E5E4` | Bordas e divisores |
+| `--color-primary` | `#15803D` | Marca, cabeçalho, links, confirmações |
+| `--color-primary-light` | `#DCFCE7` | Fundos de destaque verde |
+| `--color-action` | `#C2410C` | Botão "Reservar", badge de desconto |
+| `--color-action-light` | `#FFEDD5` | Fundos de destaque laranja |
+| `--color-background` | `#FAF7F2` | Fundo da página (creme) |
+| `--color-surface` | `#FFFFFF` | Cards |
+| `--color-text` | `#1C1917` | Texto principal |
+| `--color-text-muted` | `#57534E` | Texto secundário |
+| `--color-border` | `#E7E5E4` | Bordas e divisores |
 
 ### Semáforo de validade
 
@@ -259,6 +259,18 @@ Faixas padrão (configuráveis por loja):
 - Raio de borda: **12px** em cards, **999px** em chips e badges
 - Ícones: **Lucide** (open source)
 - Estilos em CSS próprio com variáveis (tokens), sem biblioteca de UI pesada na vitrine
+
+### Responsividade
+
+| Largura | Layout | Grade de ofertas |
+|---|---|---|
+| < 600px (base: 360px) | Navegação na barra inferior; chips com rolagem horizontal | 1 coluna |
+| ≥ 600px | — | 2 colunas |
+| ≥ 768px | Navegação sobe para o cabeçalho; chips quebram linha | 2 colunas |
+| ≥ 1024px | — | 3 colunas |
+| ≥ 1280px | Conteúdo até 1200px | 4 colunas |
+
+Classes utilitárias: `.offer-grid` (grade de cards) e `.chip-row` (linha de filtros).
 
 ### Componentes principais
 - **Card de oferta:** foto, badge de desconto, nome, preço original riscado, preço atual, badge de validade, loja e distância, botão "Reservar"

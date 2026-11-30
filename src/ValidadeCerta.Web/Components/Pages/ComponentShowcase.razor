@@ -1,0 +1,144 @@
+@page "/componentes"
+@inject IWebHostEnvironment Environment
+@inject NavigationManager Navigation
+
+<PageTitle>Componentes · Validade Certa</PageTitle>
+
+@if (Environment.IsDevelopment())
+{
+    <h1>Design system</h1>
+    <p class="lead">Página de conferência dos componentes. Disponível só em Development.</p>
+
+    <section class="section" aria-labelledby="cores">
+        <h2 id="cores">Cores</h2>
+        <div class="swatches">
+            @foreach (var (token, label) in Colors)
+            {
+                <figure class="swatch">
+                    <span class="swatch-color" style="background: var(@token)"></span>
+                    <figcaption>
+                        <strong>@label</strong>
+                        <code>@token</code>
+                    </figcaption>
+                </figure>
+            }
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="tipografia">
+        <h2 id="tipografia">Tipografia</h2>
+        <h1>Título 1 · Nunito</h1>
+        <h2>Título 2 · Nunito</h2>
+        <h3>Título 3 · Nunito</h3>
+        <p>Texto corrido em Inter. Preços usam números tabulares: <span class="tabular">@Formatting.Currency(1234.5m)</span></p>
+    </section>
+
+    <section class="section" aria-labelledby="botoes">
+        <h2 id="botoes">Botões</h2>
+        <div class="row">
+            <Button Icon="shopping-basket">Reservar</Button>
+            <Button Variant="ButtonVariant.Secondary" Icon="map-pin">Ver no mapa</Button>
+            <Button Variant="ButtonVariant.Text">Cancelar</Button>
+            <Button Disabled="true">Indisponível</Button>
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="badges">
+        <h2 id="badges">Badges</h2>
+        <div class="row">
+            <Badge Variant="BadgeVariant.Discount">-35%</Badge>
+            <Badge Variant="BadgeVariant.Success" Icon="badge-check">Loja confiável</Badge>
+            <Badge Icon="thermometer">Refrigerado</Badge>
+            <Badge Icon="snowflake">Congelado</Badge>
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="validade">
+        <h2 id="validade">Semáforo de validade</h2>
+        <div class="row">
+            <ExpirationBadge DaysRemaining="6" />
+            <ExpirationBadge DaysRemaining="3" />
+            <ExpirationBadge DaysRemaining="2" />
+            <ExpirationBadge DaysRemaining="1" />
+            <ExpirationBadge DaysRemaining="0" />
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="chips">
+        <h2 id="chips">Chips de filtro</h2>
+        <div class="chip-row">
+            <FilterChip Href="componentes" Selected="true">Todos</FilterChip>
+            <FilterChip Href="componentes" Icon="shopping-basket">Hortifrúti</FilterChip>
+            <FilterChip Href="componentes">Padaria</FilterChip>
+            <FilterChip Href="componentes" Icon="map-pin">Até 5 km</FilterChip>
+            <FilterChip Href="componentes">Açougue</FilterChip>
+            <FilterChip Href="componentes">Laticínios</FilterChip>
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="cards">
+        <h2 id="cards">Card de oferta</h2>
+        <div class="offer-grid">
+            <OfferCard Name="Iogurte natural 170 g"
+                       PhotoUrl="img/produto-exemplo.svg"
+                       OriginalPrice="4.99m"
+                       CurrentPrice="2.49m"
+                       DiscountPercent="50"
+                       DaysRemaining="0"
+                       StoreName="Mercadinho Bom Preço"
+                       DistanceKm="0.8"
+                       StorageLabel="Refrigerado"
+                       StorageIcon="thermometer"
+                       TrustedStore="true" />
+            <OfferCard Name="Pão francês (bandeja ~500 g)"
+                       PhotoUrl="img/produto-exemplo.svg"
+                       OriginalPrice="9.90m"
+                       CurrentPrice="6.43m"
+                       DiscountPercent="35"
+                       DaysRemaining="2"
+                       StoreName="Padaria Pão Quente do Bairro da Paz"
+                       DistanceKm="2.4" />
+            <OfferCard Name="Tomate (bandeja ~1 kg)"
+                       PhotoUrl="img/produto-exemplo.svg"
+                       OriginalPrice="7.50m"
+                       CurrentPrice="6.00m"
+                       DiscountPercent="20"
+                       DaysRemaining="5"
+                       StoreName="Hortifrúti Verde Vida"
+                       DistanceKm="4.1" />
+            <OfferCard Name="Frango congelado (pacote 1 kg)"
+                       PhotoUrl="img/produto-exemplo.svg"
+                       OriginalPrice="18.90m"
+                       CurrentPrice="15.12m"
+                       DiscountPercent="20"
+                       DaysRemaining="3"
+                       StoreName="Açougue Boi Gordo"
+                       DistanceKm="1.2"
+                       StorageLabel="Congelado"
+                       TrustedStore="true" />
+        </div>
+    </section>
+}
+
+@code {
+    private static readonly (string Token, string Label)[] Colors =
+    [
+        ("--color-primary", "Primária"),
+        ("--color-primary-light", "Primária clara"),
+        ("--color-action", "Ação"),
+        ("--color-action-light", "Ação clara"),
+        ("--color-background", "Fundo"),
+        ("--color-surface", "Superfície"),
+        ("--color-text", "Texto"),
+        ("--color-text-muted", "Texto suave"),
+        ("--color-border", "Borda"),
+    ];
+
+    protected override void OnInitialized()
+    {
+        if (!Environment.IsDevelopment())
+        {
+            Navigation.NotFound();
+        }
+    }
+}
