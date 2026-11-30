@@ -1,13 +1,14 @@
 using ValidadeCerta.Infrastructure;
 using ValidadeCerta.Web.Components;
+using ValidadeCerta.Web.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddWebIdentity(builder.Configuration);
 
 var app = builder.Build();
 
@@ -16,11 +17,11 @@ if (app.Environment.IsDevelopment())
     await app.Services.ApplyMigrationsAsync();
 }
 
-// Configure the HTTP request pipeline.
+await app.Services.SeedIdentityAsync(app.Configuration);
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
@@ -31,5 +32,7 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+
+app.MapIdentityEndpoints();
 
 await app.RunAsync();

@@ -43,6 +43,15 @@ public class StoreAndDonationTests
         => Assert.Equal("Maria", ConfirmedConsumer().FirstName);
 
     [Fact]
+    public void Consumer_can_share_the_user_account_id()
+    {
+        var userId = Guid.NewGuid();
+
+        Assert.Equal(userId, new Consumer(userId, "Maria", "maria@example.com").Id);
+        Assert.Throws<DomainException>(() => new Consumer(Guid.Empty, "Maria", "maria@example.com"));
+    }
+
+    [Fact]
     public void Donation_requires_approved_institution()
     {
         var institution = new PartnerInstitution("Casa Abrigo", "94977776666", "Rua C");

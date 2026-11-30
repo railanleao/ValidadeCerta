@@ -22,6 +22,15 @@ public class Consumer : Entity
         Email = email.Trim().ToLowerInvariant();
     }
 
+    public Consumer(Guid userId, string name, string email)
+        : this(name, email)
+    {
+        if (userId == Guid.Empty)
+            throw new DomainException("O usuário do consumidor é obrigatório.");
+
+        Id = userId;
+    }
+
     public string Name { get; private set; }
 
     public string Email { get; private set; }
