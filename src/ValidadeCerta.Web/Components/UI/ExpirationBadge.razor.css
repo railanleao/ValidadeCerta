@@ -1,0 +1,26 @@
+.expiration {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.expiration-calm {
+    background: var(--expiry-calm-bg);
+    color: var(--expiry-calm-text);
+}
+
+.expiration-attention {
+    background: var(--expiry-attention-bg);
+    color: var(--expiry-attention-text);
+}
+
+.expiration-today {
+    background: var(--expiry-today-bg);
+    color: var(--expiry-today-text);
+}

@@ -1,0 +1,21 @@
+<span class="badge badge-@Variant.ToString().ToLowerInvariant()" @attributes="AdditionalAttributes">
+    @if (Icon is not null)
+    {
+        <ValidadeCerta.Web.Components.UI.Icon Name="@Icon" Size="14" />
+    }
+    @ChildContent
+</span>
+
+@code {
+    [Parameter]
+    public BadgeVariant Variant { get; set; } = BadgeVariant.Neutral;
+
+    [Parameter]
+    public string? Icon { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+}

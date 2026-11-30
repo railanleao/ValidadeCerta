@@ -1,0 +1,45 @@
+@if (Href is not null)
+{
+    <a href="@Href" class="chip @(Selected ? "chip-selected" : null)" aria-current="@(Selected ? "true" : null)" @attributes="AdditionalAttributes">
+        @Content
+    </a>
+}
+else
+{
+    <button type="button" class="chip @(Selected ? "chip-selected" : null)" aria-pressed="@(Selected ? "true" : "false")" @onclick="OnClick" @attributes="AdditionalAttributes">
+        @Content
+    </button>
+}
+
+@code {
+    [Parameter]
+    public bool Selected { get; set; }
+
+    [Parameter]
+    public string? Href { get; set; }
+
+    [Parameter]
+    public string? Icon { get; set; }
+
+    [Parameter]
+    public EventCallback<MouseEventArgs> OnClick { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private RenderFragment Content => __builder =>
+    {
+        if (Selected)
+        {
+            <ValidadeCerta.Web.Components.UI.Icon Name="check" Size="16" />
+        }
+        else if (Icon is not null)
+        {
+            <ValidadeCerta.Web.Components.UI.Icon Name="@Icon" Size="16" />
+        }
+        @ChildContent
+    };
+}
