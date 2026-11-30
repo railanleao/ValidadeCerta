@@ -1,0 +1,121 @@
+@page "/admin/lojas/{StoreId:guid}"
+@attribute [Authorize(Policy = IdentityServiceCollectionExtensions.AdminPolicy)]
+@using ValidadeCerta.Domain.Common
+@using ValidadeCerta.Domain.Entities
+@using ValidadeCerta.Domain.Enums
+@inject StoreService StoreService
+@inject NavigationManager Navigation
+
+<PageTitle>Analisar loja · Validade Certa</PageTitle>
+
+<p><a href="admin/lojas">← Voltar para a lista</a></p>
+
+@if (store is null)
+{
+    <h1>Loja não encontrada</h1>
+}
+else
+{
+    <h1>@store.Name</h1>
+    <StoreStatusNotice Store="store" />
+
+    <div class="review">
+        <dl class="details">
+            <dt>Tipo</dt>
+            <dd>@store.Type</dd>
+            <dt>CNPJ/CPF</dt>
+            <dd class="tabular">@StoreService.FormatDocument(store.Document)</dd>
+            <dt>WhatsApp</dt>
+            <dd class="tabular">@StoreService.FormatPhone(store.WhatsApp)</dd>
+            <dt>Horário</dt>
+            <dd>@store.OpeningHours</dd>
+            <dt>Prazo de retirada</dt>
+            <dd>@StoreService.WindowLabel(store.ReservationWindowMinutes)</dd>
+            <dt>Endereço</dt>
+            <dd>@store.Address</dd>
+        </dl>
+
+        <StoreMap Id="review-map" Latitude="store.Location.Y" Longitude="store.Location.X" Height="300" />
+    </div>
+
+    @if (store.Status == StoreStatus.PendingApproval)
+    {
+        <StatusMessage Message="@errorMessage" />
+
+        <div class="decision">
+        <EditForm Model="Input" method="post" OnSubmit="DecideAsync" FormName="store-decision" class="form">
+            <div class="field">
+                <label for="reason">Motivo da recusa</label>
+                <InputTextArea id="reason" @bind-Value="Input.Reason" class="input" rows="3" aria-describedby="reason-hint" />
+                <span id="reason-hint" class="muted">Obrigatório para recusar. O lojista verá este texto.</span>
+            </div>
+
+            <div class="decision-actions">
+                <Button Type="submit" name="Input.Decision" value="approve" Variant="ButtonVariant.Secondary" Icon="check">Aprovar</Button>
+                <Button Type="submit" name="Input.Decision" value="reject" Variant="ButtonVariant.Primary" Icon="x">Recusar</Button>
+            </div>
+        </EditForm>
+        </div>
+    }
+}
+
+@code {
+    private Store? store;
+    private string? errorMessage;
+
+    [Parameter]
+    public Guid StoreId { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm]
+    private DecisionModel Input { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new();
+        store = await StoreService.GetAsync(StoreId);
+    }
+
+    private async Task DecideAsync()
+    {
+        var adminId = HttpContext.User.GetUserId();
+
+        try
+        {
+            if (Input.Decision == "approve")
+            {
+                await StoreService.ApproveAsync(StoreId, adminId);
+            }
+            else if (Input.Decision == "reject")
+            {
+                if (string.IsNullOrWhiteSpace(Input.Reason))
+                {
+                    errorMessage = "Informe o motivo da recusa.";
+                    return;
+                }
+
+                await StoreService.RejectAsync(StoreId, adminId, Input.Reason);
+            }
+            else
+            {
+                return;
+            }
+        }
+        catch (DomainException ex)
+        {
+            errorMessage = ex.Message;
+            return;
+        }
+
+        Navigation.NavigateTo("admin/lojas");
+    }
+
+    private sealed class DecisionModel
+    {
+        public string? Decision { get; set; }
+
+        public string? Reason { get; set; }
+    }
+}

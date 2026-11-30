@@ -1,0 +1,25 @@
+@page "/admin"
+@attribute [Authorize(Policy = IdentityServiceCollectionExtensions.AdminPolicy)]
+@using ValidadeCerta.Domain.Enums
+@inject StoreService StoreService
+
+<PageTitle>Administração · Validade Certa</PageTitle>
+
+<h1>Administração</h1>
+
+<div class="admin-cards">
+    <a class="admin-card" href="admin/lojas">
+        <Icon Name="store" Size="28" />
+        <span class="admin-card-title">Aprovação de lojas</span>
+        <span class="admin-card-count tabular">@Pending</span>
+        <span class="muted">@(Pending == 1 ? "loja aguardando" : "lojas aguardando")</span>
+    </a>
+</div>
+
+@code {
+    private Dictionary<StoreStatus, int> counts = [];
+
+    private int Pending => counts.GetValueOrDefault(StoreStatus.PendingApproval);
+
+    protected override async Task OnInitializedAsync() => counts = await StoreService.CountByStatusAsync();
+}

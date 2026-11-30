@@ -1,6 +1,7 @@
 using ValidadeCerta.Infrastructure;
 using ValidadeCerta.Web.Components;
 using ValidadeCerta.Web.Identity;
+using ValidadeCerta.Web.Stores;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,6 +10,7 @@ builder.Services.AddRazorComponents()
 
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddWebIdentity(builder.Configuration);
+builder.Services.AddScoped<StoreService>();
 
 var app = builder.Build();
 

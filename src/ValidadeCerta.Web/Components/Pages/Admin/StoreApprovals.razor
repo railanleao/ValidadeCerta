@@ -1,0 +1,56 @@
+@page "/admin/lojas"
+@attribute [Authorize(Policy = IdentityServiceCollectionExtensions.AdminPolicy)]
+@using ValidadeCerta.Domain.Entities
+@using ValidadeCerta.Domain.Enums
+@inject StoreService StoreService
+
+<PageTitle>Aprovação de lojas · Validade Certa</PageTitle>
+
+<h1>Aprovação de lojas</h1>
+
+<nav class="chip-row" aria-label="Filtrar por status">
+    @foreach (var (key, status) in Filters)
+    {
+        <FilterChip Href="@($"admin/lojas?status={key}")" Selected="@(status == CurrentStatus)">
+            @StoreService.StatusLabel(status)
+        </FilterChip>
+    }
+</nav>
+
+@if (stores.Count == 0)
+{
+    <p class="muted empty">Nenhuma loja com o status "@StoreService.StatusLabel(CurrentStatus)".</p>
+}
+else
+{
+    <ul class="store-list">
+        @foreach (var store in stores)
+        {
+            <li>
+                <a class="store-item" href="admin/lojas/@store.Id">
+                    <span class="store-item-name">@store.Name</span>
+                    <span class="muted">@store.Type · @store.Address</span>
+                </a>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private static readonly (string Key, StoreStatus Status)[] Filters =
+    [
+        ("pendentes", StoreStatus.PendingApproval),
+        ("aprovadas", StoreStatus.Approved),
+        ("recusadas", StoreStatus.Rejected),
+    ];
+
+    private List<Store> stores = [];
+
+    [SupplyParameterFromQuery(Name = "status")]
+    private string? StatusKey { get; set; }
+
+    private StoreStatus CurrentStatus
+        => Filters.FirstOrDefault(f => f.Key == StatusKey, Filters[0]).Status;
+
+    protected override async Task OnParametersSetAsync() => stores = await StoreService.ListByStatusAsync(CurrentStatus);
+}
