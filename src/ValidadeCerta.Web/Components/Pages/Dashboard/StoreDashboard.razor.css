@@ -5,3 +5,9 @@
     border-radius: var(--radius-card);
     background: var(--color-surface);
 }
+
+.summary-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}

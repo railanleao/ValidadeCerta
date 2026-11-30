@@ -104,6 +104,67 @@ public class Product : Entity
 
     public void ChangeOfferPrice(decimal offerPrice) => CurrentPrice = ValidateOfferPrice(offerPrice);
 
+    public void UpdateDetails(string name, string category, string unit, StorageCondition storageCondition, decimal? estimatedWeightKg)
+    {
+        EnsureEditable();
+
+        if (estimatedWeightKg is <= 0)
+            throw new DomainException("O peso estimado deve ser maior que zero.");
+
+        Name = Required(name, "nome");
+        Category = Required(category, "categoria");
+        Unit = Required(unit, "unidade");
+        StorageCondition = storageCondition;
+        EstimatedWeightKg = estimatedWeightKg;
+    }
+
+    public void ChangePrices(decimal originalPrice, decimal offerPrice)
+    {
+        EnsureEditable();
+
+        if (originalPrice <= 0)
+            throw new DomainException("O preço original deve ser maior que zero.");
+
+        var previousOriginal = OriginalPrice;
+        OriginalPrice = originalPrice;
+        try
+        {
+            CurrentPrice = ValidateOfferPrice(offerPrice);
+        }
+        catch
+        {
+            OriginalPrice = previousOriginal;
+            throw;
+        }
+
+        if (ProgressiveDiscountEnabled && MinimumPrice > CurrentPrice)
+            MinimumPrice = CurrentPrice;
+    }
+
+    public void ChangeExpirationDate(DateOnly expirationDate, DateOnly today)
+    {
+        EnsureEditable();
+
+        if (expirationDate < today)
+            throw new DomainException("A data de validade não pode estar no passado.");
+
+        ExpirationDate = expirationDate;
+    }
+
+    public void ChangePhoto(string photoUrl)
+    {
+        EnsureEditable();
+        PhotoUrl = Required(photoUrl, "foto");
+    }
+
+    public bool IsEditable => Status is not (ProductStatus.Expired or ProductStatus.Donated);
+
+    private void EnsureEditable()
+    {
+        if (!IsEditable)
+            throw new DomainException("Produto vencido ou doado não pode ser editado.");
+    }
+
     public void EnableProgressiveDiscount(decimal minimumPrice)
     {
         if (minimumPrice <= 0)

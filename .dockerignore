@@ -9,3 +9,4 @@
 .env
 docker-compose*.yml
 README.md
+App_Data/

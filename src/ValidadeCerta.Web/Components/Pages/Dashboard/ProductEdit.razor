@@ -1,0 +1,338 @@
+@page "/painel/produtos/novo"
+@page "/painel/produtos/{ProductId:guid}"
+@attribute [Authorize(Policy = IdentityServiceCollectionExtensions.StoreOwnerPolicy)]
+@using System.ComponentModel.DataAnnotations
+@using ValidadeCerta.Domain.Common
+@using ValidadeCerta.Domain.Entities
+@using ValidadeCerta.Domain.Enums
+@inject ProductService ProductService
+@inject NavigationManager Navigation
+
+<PageTitle>@(IsNew ? "Anunciar produto" : "Editar produto") · Validade Certa</PageTitle>
+
+<p><a href="painel/produtos">← Meus produtos</a></p>
+<h1>@(IsNew ? "Anunciar produto" : "Editar produto")</h1>
+
+@if (product is not null && !product.IsEditable)
+{
+    <p class="alert alert-info">Este produto está @ProductService.StatusLabel(product.Status).ToLowerInvariant() e não pode mais ser editado.</p>
+}
+else if (IsNew || product is not null)
+{
+    @if (product is not null)
+    {
+        <div class="status-row">
+            <Badge Variant="@(product.Status == ProductStatus.Active ? BadgeVariant.Success : BadgeVariant.Neutral)">@ProductService.StatusLabel(product.Status)</Badge>
+            <span class="muted tabular">@product.ReservedQuantity reservado(s) · @product.PickedUpQuantity retirado(s)</span>
+            <form method="post" @formname="product-status" @onsubmit="ToggleStatusAsync" class="status-form">
+                <AntiforgeryToken />
+                <Button Type="submit" Variant="ButtonVariant.Text">@(product.Status == ProductStatus.Paused ? "Reativar anúncio" : "Pausar anúncio")</Button>
+            </form>
+        </div>
+    }
+
+    <StatusMessage Message="@errorMessage" />
+
+    <div class="product-form">
+        <EditForm Model="Input" method="post" OnValidSubmit="SaveAsync" FormName="product" class="form" enctype="multipart/form-data">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="alert alert-error validation-errors" />
+
+            <fieldset class="form-section">
+                <legend>Foto</legend>
+                @if (product is not null)
+                {
+                    <img class="photo-preview" src="@product.PhotoUrl" alt="Foto atual de @product.Name" width="400" height="300" />
+                }
+                <div class="field">
+                    <label for="photo">@(IsNew ? "Foto do produto" : "Trocar foto (opcional)")</label>
+                    <input id="photo" name="Photo" type="file" accept="image/jpeg,image/png,image/webp" class="input" aria-describedby="photo-hint" />
+                    <span id="photo-hint" class="muted">Foto real do produto que será entregue. JPG, PNG ou WebP, até 10 MB.</span>
+                </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+                <legend>Produto</legend>
+
+                <div class="field">
+                    <label for="name">Nome</label>
+                    <InputText id="name" @bind-Value="Input.Name" class="input" placeholder="Ex.: Iogurte natural 170 g" aria-required="true" />
+                </div>
+
+                <div class="field-row">
+                    <div class="field">
+                        <label for="category">Categoria</label>
+                        <InputSelect id="category" @bind-Value="Input.Category" class="input" aria-required="true">
+                            <option value="">Selecione</option>
+                            @foreach (var category in ProductService.Categories)
+                            {
+                                <option value="@category">@category</option>
+                            }
+                        </InputSelect>
+                    </div>
+
+                    <div class="field">
+                        <label for="unit">Unidade</label>
+                        <InputSelect id="unit" @bind-Value="Input.Unit" class="input" aria-required="true">
+                            @foreach (var unit in ProductService.Units)
+                            {
+                                <option value="@unit">@unit</option>
+                            }
+                        </InputSelect>
+                    </div>
+                </div>
+
+                <div class="field-row">
+                    <div class="field">
+                        <label for="storage">Conservação</label>
+                        <InputSelect id="storage" @bind-Value="Input.StorageCondition" class="input">
+                            @foreach (var condition in Enum.GetValues<StorageCondition>())
+                            {
+                                <option value="@condition">@ProductService.StorageLabel(condition)</option>
+                            }
+                        </InputSelect>
+                    </div>
+
+                    <div class="field">
+                        <label for="weight">Peso por unidade em kg (opcional)</label>
+                        <InputText id="weight" @bind-Value="Input.EstimatedWeightKg" class="input" inputmode="decimal" placeholder="0,5" />
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+                <legend>Preço, validade e estoque</legend>
+
+                <div class="field-row">
+                    <div class="field">
+                        <label for="original">Preço original (R$)</label>
+                        <InputText id="original" @bind-Value="Input.OriginalPrice" class="input tabular" inputmode="decimal" placeholder="10,00" aria-required="true" />
+                    </div>
+
+                    <div class="field">
+                        <label for="offer">Preço de oferta (R$)</label>
+                        <InputText id="offer" @bind-Value="Input.OfferPrice" class="input tabular" inputmode="decimal" placeholder="8,00" aria-required="true" aria-describedby="offer-hint" />
+                        <span id="offer-hint" class="muted">Pelo menos 10% abaixo do original.</span>
+                    </div>
+                </div>
+
+                <div class="field-row">
+                    <div class="field">
+                        <label for="expiration">Validade</label>
+                        <InputDate id="expiration" @bind-Value="Input.ExpirationDate" class="input" min="@ProductService.Today.ToString("yyyy-MM-dd")" aria-required="true" aria-describedby="expiration-hint" />
+                        <span id="expiration-hint" class="muted">Sem validade impressa? Use a data limite de venda.</span>
+                    </div>
+
+                    <div class="field">
+                        <label for="quantity">Quantidade</label>
+                        <InputNumber id="quantity" @bind-Value="Input.Quantity" class="input tabular" min="1" aria-required="true" />
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+                <legend>Desconto progressivo</legend>
+
+                <label class="check">
+                    <InputCheckbox @bind-Value="Input.ProgressiveDiscountEnabled" />
+                    <span>Baixar o preço automaticamente conforme a validade se aproxima (3 dias: 20%, 2 dias: 35%, último dia: 50% sobre o preço original)</span>
+                </label>
+
+                <div class="field">
+                    <label for="minimum">Preço mínimo (R$)</label>
+                    <InputText id="minimum" @bind-Value="Input.MinimumPrice" class="input tabular" inputmode="decimal" placeholder="5,00" aria-describedby="minimum-hint" />
+                    <span id="minimum-hint" class="muted">Obrigatório com o desconto progressivo ligado. O preço nunca fica abaixo dele.</span>
+                </div>
+            </fieldset>
+
+            <label class="check">
+                <InputCheckbox @bind-Value="Input.Declaration" />
+                <span>Declaro que o produto está próprio para consumo e armazenado corretamente.</span>
+            </label>
+
+            <Button Type="submit" FullWidth="true">@(IsNew ? "Publicar produto" : "Salvar alterações")</Button>
+        </EditForm>
+    </div>
+}
+
+@code {
+    private Product? product;
+    private string? errorMessage;
+
+    [Parameter]
+    public Guid? ProductId { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm(FormName = "product")]
+    private InputModel Input { get; set; } = default!;
+
+    private bool IsNew => ProductId is null;
+
+    private Guid OwnerId => HttpContext.User.GetUserId();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var submitted = Input is not null;
+        Input ??= new InputModel { ExpirationDate = ProductService.Today.AddDays(3) };
+
+        if (IsNew)
+        {
+            if (!await ProductService.HasStoreAsync(OwnerId))
+                Navigation.NavigateTo("painel/produtos");
+            return;
+        }
+
+        product = await ProductService.GetAsync(OwnerId, ProductId!.Value);
+        if (product is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        if (!submitted)
+            Input = InputModel.From(product);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!Input.TryToData(out var data, out var parseError))
+        {
+            errorMessage = parseError;
+            return;
+        }
+
+        var file = HttpContext.Request.Form.Files.GetFile("Photo");
+        await using var stream = file?.OpenReadStream();
+        var photo = file is { Length: > 0 } ? new PhotoUpload(stream!, file.Length) : null;
+
+        try
+        {
+            if (IsNew)
+            {
+                await ProductService.CreateAsync(OwnerId, data, photo ?? throw new DomainException("Envie uma foto do produto."));
+            }
+            else
+            {
+                await ProductService.UpdateAsync(OwnerId, ProductId!.Value, data, photo);
+            }
+        }
+        catch (DomainException ex)
+        {
+            errorMessage = ex.Message;
+            return;
+        }
+
+        Navigation.NavigateTo("painel/produtos");
+    }
+
+    private async Task ToggleStatusAsync()
+    {
+        try
+        {
+            if (product!.Status == ProductStatus.Paused)
+                await ProductService.ResumeAsync(OwnerId, product.Id);
+            else
+                await ProductService.PauseAsync(OwnerId, product.Id);
+        }
+        catch (DomainException ex)
+        {
+            errorMessage = ex.Message;
+            return;
+        }
+
+        Navigation.NavigateTo($"painel/produtos/{product.Id}");
+    }
+
+    private sealed class InputModel
+    {
+        [Required(ErrorMessage = "Informe o nome do produto.")]
+        [StringLength(120, ErrorMessage = "O nome deve ter até 120 caracteres.")]
+        public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Selecione a categoria.")]
+        public string Category { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Selecione a unidade.")]
+        public string Unit { get; set; } = ProductService.Units[0];
+
+        public StorageCondition StorageCondition { get; set; } = StorageCondition.RoomTemperature;
+
+        public string? EstimatedWeightKg { get; set; }
+
+        [Required(ErrorMessage = "Informe o preço original.")]
+        public string OriginalPrice { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe o preço de oferta.")]
+        public string OfferPrice { get; set; } = string.Empty;
+
+        public DateOnly ExpirationDate { get; set; }
+
+        [Range(1, 10_000, ErrorMessage = "A quantidade deve ser de pelo menos 1.")]
+        public int Quantity { get; set; } = 1;
+
+        public bool ProgressiveDiscountEnabled { get; set; }
+
+        public string? MinimumPrice { get; set; }
+
+        [Range(typeof(bool), "true", "true", ErrorMessage = "Confirme que o produto está próprio para consumo.")]
+        public bool Declaration { get; set; }
+
+        public bool TryToData(out ProductData data, out string? error)
+        {
+            data = default!;
+            error = null;
+
+            if (!Formatting.TryParseDecimal(OriginalPrice, out var original) || !Formatting.TryParseDecimal(OfferPrice, out var offer))
+            {
+                error = "Informe os preços no formato 9,90.";
+                return false;
+            }
+
+            decimal? minimum = null;
+            if (!string.IsNullOrWhiteSpace(MinimumPrice))
+            {
+                if (!Formatting.TryParseDecimal(MinimumPrice, out var parsedMinimum))
+                {
+                    error = "Informe o preço mínimo no formato 9,90.";
+                    return false;
+                }
+
+                minimum = parsedMinimum;
+            }
+
+            decimal? weight = null;
+            if (!string.IsNullOrWhiteSpace(EstimatedWeightKg))
+            {
+                if (!Formatting.TryParseDecimal(EstimatedWeightKg, out var parsedWeight))
+                {
+                    error = "Informe o peso no formato 0,5.";
+                    return false;
+                }
+
+                weight = parsedWeight;
+            }
+
+            data = new ProductData(Name, Category, Unit, original, offer, minimum, ProgressiveDiscountEnabled,
+                ExpirationDate, Quantity, StorageCondition, weight);
+            return true;
+        }
+
+        public static InputModel From(Product product) => new()
+        {
+            Name = product.Name,
+            Category = product.Category,
+            Unit = product.Unit,
+            StorageCondition = product.StorageCondition,
+            EstimatedWeightKg = Formatting.DecimalInput(product.EstimatedWeightKg, "0.###"),
+            OriginalPrice = Formatting.DecimalInput(product.OriginalPrice),
+            OfferPrice = Formatting.DecimalInput(product.CurrentPrice),
+            ExpirationDate = product.ExpirationDate,
+            Quantity = product.Quantity,
+            ProgressiveDiscountEnabled = product.ProgressiveDiscountEnabled,
+            MinimumPrice = Formatting.DecimalInput(product.MinimumPrice),
+            Declaration = true,
+        };
+    }
+}
