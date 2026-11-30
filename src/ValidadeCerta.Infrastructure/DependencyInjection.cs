@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ValidadeCerta.Application.Images;
+using ValidadeCerta.Infrastructure.Images;
 using ValidadeCerta.Infrastructure.Persistence;
 
 namespace ValidadeCerta.Infrastructure;
@@ -16,6 +18,10 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(options => options
             .UseNpgsql(connectionString, npgsql => npgsql.UseNetTopologySuite())
             .UseSnakeCaseNamingConvention());
+
+        services.Configure<LocalImageStorageOptions>(configuration.GetSection("Storage:Local"));
+        services.AddSingleton<IImageProcessor, SkiaImageProcessor>();
+        services.AddSingleton<IImageStorage, LocalImageStorage>();
 
         return services;
     }

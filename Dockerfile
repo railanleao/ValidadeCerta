@@ -21,6 +21,7 @@ WORKDIR /app
 COPY --from=build /app/publish .
 
 ENV DOTNET_CLI_TELEMETRY_OPTOUT=1
+RUN mkdir -p /app/App_Data/uploads && chown -R $APP_UID /app/App_Data
 USER $APP_UID
 
 # O Render informa a porta pela variável PORT; localmente usa 8080

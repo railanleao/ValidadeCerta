@@ -1,6 +1,11 @@
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Options;
 using ValidadeCerta.Infrastructure;
+using ValidadeCerta.Infrastructure.Images;
+using ValidadeCerta.Web.Common;
 using ValidadeCerta.Web.Components;
 using ValidadeCerta.Web.Identity;
+using ValidadeCerta.Web.Products;
 using ValidadeCerta.Web.Stores;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,8 +14,16 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.PostConfigure<LocalImageStorageOptions>(options =>
+{
+    if (string.IsNullOrWhiteSpace(options.RootPath))
+        options.RootPath = Path.Combine(builder.Environment.ContentRootPath, "App_Data", "uploads");
+});
+
 builder.Services.AddWebIdentity(builder.Configuration);
+builder.Services.AddSingleton<BusinessClock>();
 builder.Services.AddScoped<StoreService>();
+builder.Services.AddScoped<ProductService>();
 
 var app = builder.Build();
 
@@ -28,6 +41,15 @@ if (!app.Environment.IsDevelopment())
 }
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
+
+var storage = app.Services.GetRequiredService<IOptions<LocalImageStorageOptions>>().Value;
+Directory.CreateDirectory(storage.RootPath);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(Path.GetFullPath(storage.RootPath)),
+    RequestPath = storage.PublicPath,
+    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "public,max-age=31536000,immutable",
+});
 
 app.UseAntiforgery();
 

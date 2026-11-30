@@ -1,0 +1,76 @@
+@page "/painel/produtos"
+@attribute [Authorize(Policy = IdentityServiceCollectionExtensions.StoreOwnerPolicy)]
+@using ValidadeCerta.Domain.Entities
+@using ValidadeCerta.Domain.Enums
+@inject ProductService ProductService
+
+<PageTitle>Meus produtos · Validade Certa</PageTitle>
+
+<div class="page-header">
+    <h1>Meus produtos</h1>
+    @if (hasStore)
+    {
+        <Button Href="painel/produtos/novo" Icon="tag">Anunciar produto</Button>
+    }
+</div>
+
+@if (!hasStore)
+{
+    <div class="auth-card stack">
+        <p>Cadastre sua loja antes de anunciar produtos.</p>
+        <Button Href="painel/loja" Icon="store" FullWidth="true">Cadastrar loja</Button>
+    </div>
+}
+else if (products.Count == 0)
+{
+    <p class="muted">Nenhum produto anunciado ainda.</p>
+}
+else
+{
+    <ul class="product-list">
+        @foreach (var product in products)
+        {
+            <li>
+                <a class="product-item" href="painel/produtos/@product.Id">
+                    <img src="@product.PhotoUrl" alt="" width="72" height="72" loading="lazy" />
+                    <div class="product-info">
+                        <span class="product-name">@product.Name</span>
+                        <span class="product-prices tabular">
+                            <s>@Formatting.Currency(product.OriginalPrice)</s>
+                            <strong>@Formatting.Currency(product.CurrentPrice)</strong>
+                        </span>
+                        <span class="product-tags">
+                            @if (product.IsExpired(ProductService.Today) || product.Status == ProductStatus.Expired)
+                            {
+                                <Badge Variant="BadgeVariant.Neutral">Vencido</Badge>
+                            }
+                            else
+                            {
+                                <ExpirationBadge DaysRemaining="product.DaysRemaining(ProductService.Today)" />
+                            }
+                            <Badge Variant="@(product.Status == ProductStatus.Active ? BadgeVariant.Success : BadgeVariant.Neutral)">
+                                @ProductService.StatusLabel(product.Status)
+                            </Badge>
+                            <span class="muted tabular">@product.AvailableQuantity de @product.Quantity disponíveis</span>
+                        </span>
+                    </div>
+                </a>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private List<Product> products = [];
+    private bool hasStore;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var ownerId = HttpContext.User.GetUserId();
+        hasStore = await ProductService.HasStoreAsync(ownerId);
+        products = await ProductService.ListAsync(ownerId);
+    }
+}
