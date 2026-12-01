@@ -27,7 +27,8 @@ public sealed class ProductService(
     AppDbContext db,
     IImageProcessor imageProcessor,
     IImageStorage imageStorage,
-    BusinessClock clock)
+    BusinessClock clock,
+    ILogger<ProductService> logger)
 {
     public const long MaxUploadBytes = 10 * 1024 * 1024;
     private const string PhotoFolder = "produtos";
@@ -84,7 +85,7 @@ public sealed class ProductService(
         }
         catch
         {
-            await imageStorage.DeleteAsync(photoUrl);
+            await TryDeletePhotoAsync(photoUrl);
             throw;
         }
     }
@@ -114,12 +115,12 @@ public sealed class ProductService(
         catch
         {
             if (newPhoto is not null)
-                await imageStorage.DeleteAsync(newPhoto);
+                await TryDeletePhotoAsync(newPhoto);
             throw;
         }
 
         if (newPhoto is not null)
-            await imageStorage.DeleteAsync(previousPhoto);
+            await TryDeletePhotoAsync(previousPhoto);
     }
 
     public async Task PauseAsync(Guid ownerId, Guid productId)
@@ -167,7 +168,27 @@ public sealed class ProductService(
             throw new DomainException(ex.Message);
         }
 
-        return await imageStorage.SaveAsync(PhotoFolder, image);
+        try
+        {
+            return await imageStorage.SaveAsync(PhotoFolder, image);
+        }
+        catch (ImageStorageException ex)
+        {
+            logger.LogError(ex, "Falha ao salvar a foto do produto.");
+            throw new DomainException("Não foi possível salvar a foto agora. Tente novamente em instantes.");
+        }
+    }
+
+    private async Task TryDeletePhotoAsync(string photoUrl)
+    {
+        try
+        {
+            await imageStorage.DeleteAsync(photoUrl);
+        }
+        catch (ImageStorageException ex)
+        {
+            logger.LogWarning(ex, "Não foi possível apagar a foto {PhotoUrl}.", photoUrl);
+        }
     }
 
     private async Task<Product> FindOwnedAsync(Guid ownerId, Guid productId)
