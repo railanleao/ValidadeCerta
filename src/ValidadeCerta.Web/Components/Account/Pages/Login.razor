@@ -55,6 +55,9 @@
     [SupplyParameterFromQuery]
     private string? ReturnUrl { get; set; }
 
+    [SupplyParameterFromQuery(Name = "erro")]
+    private string? ErrorCode { get; set; }
+
     private string RegisterHref => string.IsNullOrEmpty(ReturnUrl)
         ? "criar-conta"
         : $"criar-conta?returnUrl={Uri.EscapeDataString(ReturnUrl)}";
@@ -62,6 +65,9 @@
     protected override async Task OnInitializedAsync()
     {
         Input ??= new();
+
+        if (ErrorCode == "login-externo")
+            errorMessage = "Não foi possível entrar com o Google. Tente novamente ou use e-mail e senha.";
 
         if (HttpMethods.IsGet(HttpContext.Request.Method))
         {
