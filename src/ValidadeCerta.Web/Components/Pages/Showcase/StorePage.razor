@@ -47,7 +47,8 @@
                                StorageLabel="@(offer.StorageCondition == StorageCondition.RoomTemperature ? null : ProductService.StorageLabel(offer.StorageCondition))"
                                StorageIcon="@(offer.StorageCondition == StorageCondition.Frozen ? "snowflake" : "thermometer")"
                                DetailHref="@OfferLinks.Product(offer.Id, offer.Name)"
-                               ReserveHref="@OfferLinks.Product(offer.Id, offer.Name)" />
+                               ReserveHref="@OfferLinks.Product(offer.Id, offer.Name)"
+                               Priority="@(offer == offers[0])" />
                 </li>
             }
         </ul>

@@ -19,3 +19,9 @@ ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
 WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+## Inter e Nunito (fontes)
+
+As fontes em `src/ValidadeCerta.Web/wwwroot/fonts` são as versões variáveis, subconjunto latino, de **Inter** (Copyright 2020 The Inter Project Authors) e **Nunito** (Copyright 2014 The Nunito Project Authors), distribuídas pelo Google Fonts.
+
+Ambas são licenciadas sob a SIL Open Font License, Version 1.1: https://openfontlicense.org

@@ -60,7 +60,7 @@ O projeto segue uma regra simples: **só gastar quando não houver alternativa g
 | Login com e-mail/senha e Google (ASP.NET Core Identity) | SMS para código de verificação |
 | Mapas com **Leaflet + OpenStreetMap**; lojista marca a loja no mapa | Google Maps API |
 | Alertas por **Web Push** e e-mail | Mensagens de WhatsApp iniciadas pela plataforma |
-| CSS próprio com tokens + ícones Lucide + Google Fonts | Bibliotecas de UI/temas pagos |
+| CSS próprio com tokens + ícones Lucide + fontes livres (Inter e Nunito) hospedadas no próprio site | Bibliotecas de UI/temas pagos |
 | Bibliotecas open source (QRCoder, NetTopologySuite, SkiaSharp) | Componentes comerciais |
 | Painel web para cadastro de produtos no MVP | Bot de WhatsApp (cobrado por mensagem desde out/2026) |
 
@@ -249,7 +249,7 @@ Faixas padrão (configuráveis por loja):
 > Vermelho é usado **somente** para "vence hoje" e erros — em alimentos, vermelho em excesso sugere perigo.
 > Todas as combinações de texto atendem ao contraste mínimo **WCAG AA (4,5:1)**.
 
-### Tipografia (Google Fonts, gratuitas)
+### Tipografia (fontes livres, hospedadas no próprio site)
 - **Nunito** — títulos (arredondada, amigável)
 - **Inter** — textos e preços (use `font-variant-numeric: tabular-nums` nos valores)
 
