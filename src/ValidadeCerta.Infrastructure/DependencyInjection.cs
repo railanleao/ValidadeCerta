@@ -9,6 +9,9 @@ namespace ValidadeCerta.Infrastructure;
 
 public static class DependencyInjection
 {
+    public const string LocalStorage = "Local";
+    public const string S3Storage = "S3";
+
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString("Default")
@@ -16,15 +19,28 @@ public static class DependencyInjection
                 "Connection string 'Default' não configurada. Defina a variável ConnectionStrings__Default.");
 
         services.AddDbContext<AppDbContext>(options => options
-            .UseNpgsql(connectionString, npgsql => npgsql.UseNetTopologySuite())
+            .UseNpgsql(connectionString, npgsql => npgsql.UseNetTopologySuite().EnableRetryOnFailure())
             .UseSnakeCaseNamingConvention());
 
-        services.Configure<LocalImageStorageOptions>(configuration.GetSection("Storage:Local"));
         services.AddSingleton<IImageProcessor, SkiaImageProcessor>();
-        services.AddSingleton<IImageStorage, LocalImageStorage>();
+
+        var provider = StorageProvider(configuration);
+        if (provider == S3Storage)
+        {
+            services.Configure<S3ImageStorageOptions>(configuration.GetSection("Storage:S3"));
+            services.AddSingleton<IImageStorage, S3ImageStorage>();
+        }
+        else
+        {
+            services.Configure<LocalImageStorageOptions>(configuration.GetSection("Storage:Local"));
+            services.AddSingleton<IImageStorage, LocalImageStorage>();
+        }
 
         return services;
     }
+
+    public static string StorageProvider(IConfiguration configuration)
+        => string.Equals(configuration["Storage:Provider"], S3Storage, StringComparison.OrdinalIgnoreCase) ? S3Storage : LocalStorage;
 
     public static async Task ApplyMigrationsAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
     {

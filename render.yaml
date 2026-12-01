@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: validadecerta
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Database__MigrateOnStartup
+        value: "true"
+      - key: ConnectionStrings__Default
+        sync: false
+      - key: Admin__Email
+        sync: false
+      - key: Admin__Password
+        sync: false
+      - key: Authentication__Google__ClientId
+        sync: false
+      - key: Authentication__Google__ClientSecret
+        sync: false
+      - key: Storage__Provider
+        value: S3
+      - key: Storage__S3__ServiceUrl
+        sync: false
+      - key: Storage__S3__Bucket
+        sync: false
+      - key: Storage__S3__AccessKeyId
+        sync: false
+      - key: Storage__S3__SecretAccessKey
+        sync: false
+      - key: Storage__S3__PublicBaseUrl
+        sync: false

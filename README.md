@@ -28,6 +28,7 @@ Projeto nascido em **Parauapebas (PA)**, pensado para a realidade de cidades mé
 - [Modelo de dados (resumo)](#-modelo-de-dados-resumo)
 - [Roadmap](#-roadmap)
 - [Como rodar localmente](#-como-rodar-localmente)
+- [Publicação (Render + Neon)](#-publicação-render--neon)
 - [Base legal](#-base-legal)
 - [Contribuindo](#-contribuindo)
 - [Licença](#-licença)
@@ -319,7 +320,7 @@ Classes utilitárias: `.offer-grid` (grade de cards) e `.chip-row` (linha de fil
 |---|---|---|
 | Código e CI/CD | GitHub + GitHub Actions | — |
 | Banco de dados | Neon (Free) | Postgres serverless, sem cartão; hiberna sem uso |
-| Imagens | Object Storage do Neon (Free) | S3 compatível |
+| Imagens | Provedor S3 compatível (ex.: Cloudflare R2, Backblaze B2) | Bucket com leitura pública; ver [Publicação](#-publicação-render--neon) |
 | Aplicação | Render (Free) ou similar | Hiberna após inatividade (primeiro acesso lento) |
 | E-mail transacional | Plano gratuito de um provedor (ex.: Brevo, Resend) | Verificar franquia |
 | Domínio | Subdomínio gratuito do provedor | Domínio .com.br só quando lançar |
@@ -451,6 +452,83 @@ Acesse: **http://localhost:8080**
 | `adminer` (opcional) | 128 MB |
 
 > O próprio Docker também reserva memória. No Windows (WSL2), defina um teto no arquivo `%UserProfile%\.wslconfig`.
+
+---
+
+## 🚀 Publicação (Render + Neon)
+
+```
+GitHub (merge na main) ──▶ Actions: testes + build da imagem ──▶ Deploy Hook ──▶ Render (Docker)
+                                                                                    │
+                                                    Neon (PostgreSQL + PostGIS) ◀───┤
+                                                    Bucket S3 (fotos)          ◀────┘
+```
+
+Ao iniciar, a aplicação aplica as migrations (que também criam as extensões `postgis` e `unaccent`) e cria o Admin inicial. As chaves que protegem os cookies de login ficam no banco, então ninguém é deslogado quando o Render religa o serviço.
+
+### 1. Banco no Neon
+
+1. Crie um projeto em [neon.tech](https://neon.tech) na região **AWS US East (N. Virginia)** — a mesma do Render, para reduzir a latência.
+2. Em **Connect**, copie os dados da conexão **direta** (desmarque *Connection pooling*; o pooler não combina com as migrations).
+3. Monte a connection string no formato do .NET:
+
+```
+Host=ep-xxxx.us-east-1.aws.neon.tech;Database=neondb;Username=neondb_owner;Password=SENHA;SSL Mode=Require
+```
+
+As extensões `postgis` e `unaccent` são criadas pela primeira migration; não é preciso habilitá-las à mão.
+
+### 2. Bucket de imagens (S3 compatível)
+
+Qualquer provedor S3 compatível serve. Crie um bucket com **leitura pública** e uma chave de acesso com permissão de escrita nele. Exemplos de configuração:
+
+| Variável | Cloudflare R2 | Backblaze B2 |
+|---|---|---|
+| `Storage__S3__ServiceUrl` | `https://<account-id>.r2.cloudflarestorage.com` | `https://s3.<região>.backblazeb2.com` |
+| `Storage__S3__Region` | `auto` | a região do bucket (ex.: `us-east-005`) |
+| `Storage__S3__PublicBaseUrl` | a URL pública do bucket (`https://pub-xxxx.r2.dev`) | `https://f005.backblazeb2.com/file/<bucket>` |
+
+> Confira as condições do plano gratuito de cada provedor antes de criar a conta.
+
+### 3. Serviço no Render
+
+1. Em [render.com](https://render.com): **New → Blueprint**, escolha este repositório. O arquivo [`render.yaml`](render.yaml) cria o Web Service (Docker, plano Free, região Virginia, health check em `/health`).
+2. Preencha as variáveis marcadas como secretas:
+
+| Variável | Valor |
+|---|---|
+| `ConnectionStrings__Default` | connection string do Neon (passo 1) |
+| `Admin__Email` / `Admin__Password` | Admin inicial (mín. 8 caracteres, com letras e números) |
+| `Authentication__Google__ClientId` / `ClientSecret` | credenciais OAuth do Google (opcional) |
+| `Storage__S3__ServiceUrl`, `Bucket`, `AccessKeyId`, `SecretAccessKey`, `PublicBaseUrl` | dados do bucket (passo 2) |
+
+3. Depois do primeiro deploy, confira `https://<serviço>.onrender.com/health` (deve responder `Healthy`) e `/health/db` (testa a conexão com o banco).
+
+### 4. Deploy automático pela `main`
+
+O `render.yaml` desliga o auto-deploy do Render: quem publica é o workflow [`deploy.yml`](.github/workflows/deploy.yml), que só dispara depois de os testes e o build da imagem passarem.
+
+1. No Render: **Settings → Deploy Hook** → copie a URL.
+2. No GitHub: **Settings → Secrets and variables → Actions → New repository secret** → `RENDER_DEPLOY_HOOK_URL` com a URL copiada.
+
+A partir daí, todo merge na `main` publica sozinho. Também é possível disparar pela aba **Actions → Deploy → Run workflow**.
+
+### 5. Login com Google em produção
+
+No Google Cloud Console, adicione o redirecionamento `https://<serviço>.onrender.com/conta/google-retorno` ao cliente OAuth e mude o app de **Teste** para **Em produção** (os escopos básicos não exigem revisão).
+
+### Endpoints de saúde
+
+| Endpoint | Uso |
+|---|---|
+| `/health` | Health check do Render. Não consulta o banco, para o Neon poder hibernar sem gastar as horas grátis. |
+| `/health/db` | Teste manual da conexão com o banco. |
+
+### Limitações do plano gratuito
+
+- O Render hiberna o serviço após ~15 min sem acesso; o primeiro acesso depois disso demora para responder.
+- O Neon suspende o banco sem uso; a primeira consulta depois disso é um pouco mais lenta (a aplicação tenta de novo automaticamente).
+- O disco do Render é apagado a cada deploy — por isso as fotos vão para o bucket S3.
 
 ---
 

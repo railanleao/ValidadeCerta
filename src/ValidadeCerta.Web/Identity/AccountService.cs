@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using ValidadeCerta.Domain.Entities;
 using ValidadeCerta.Infrastructure.Identity;
 using ValidadeCerta.Infrastructure.Persistence;
@@ -30,34 +31,41 @@ public sealed class AccountService(
         Func<ApplicationUser, Task<IdentityResult>> createUser)
     {
         var email = account.Email.Trim();
-        var user = new ApplicationUser
+        var strategy = db.Database.CreateExecutionStrategy();
+
+        return await strategy.ExecuteAsync(async () =>
         {
-            FullName = account.FullName.Trim(),
-            UserName = email,
-            Email = email,
-            EmailConfirmed = emailConfirmed,
-        };
-        user.AcceptTerms(TermsVersion, timeProvider.GetUtcNow());
+            db.ChangeTracker.Clear();
 
-        await using var transaction = await db.Database.BeginTransactionAsync();
+            var user = new ApplicationUser
+            {
+                FullName = account.FullName.Trim(),
+                UserName = email,
+                Email = email,
+                EmailConfirmed = emailConfirmed,
+            };
+            user.AcceptTerms(TermsVersion, timeProvider.GetUtcNow());
 
-        var result = await createUser(user);
-        if (!result.Succeeded)
+            await using var transaction = await db.Database.BeginTransactionAsync();
+
+            var result = await createUser(user);
+            if (!result.Succeeded)
+                return (result, user);
+
+            string[] roles = account.IsStoreOwner ? [Roles.Consumer, Roles.StoreOwner] : [Roles.Consumer];
+            result = await userManager.AddToRolesAsync(user, roles);
+            if (!result.Succeeded)
+                return (result, user);
+
+            var consumer = new Consumer(user.Id, user.FullName, email);
+            if (emailConfirmed)
+                consumer.ConfirmEmail();
+
+            db.Consumers.Add(consumer);
+            await db.SaveChangesAsync();
+            await transaction.CommitAsync();
+
             return (result, user);
-
-        string[] roles = account.IsStoreOwner ? [Roles.Consumer, Roles.StoreOwner] : [Roles.Consumer];
-        result = await userManager.AddToRolesAsync(user, roles);
-        if (!result.Succeeded)
-            return (result, user);
-
-        var consumer = new Consumer(user.Id, user.FullName, email);
-        if (emailConfirmed)
-            consumer.ConfirmEmail();
-
-        db.Consumers.Add(consumer);
-        await db.SaveChangesAsync();
-        await transaction.CommitAsync();
-
-        return (result, user);
+        });
     }
 }
