@@ -32,6 +32,17 @@ public static class IdentityServiceCollectionExtensions
                 options.ClientId = googleClientId;
                 options.ClientSecret = googleClientSecret;
                 options.CallbackPath = "/conta/google-retorno";
+                options.Events.OnRemoteFailure = context =>
+                {
+                    context.HttpContext.RequestServices
+                        .GetRequiredService<ILoggerFactory>()
+                        .CreateLogger("ExternalLogin")
+                        .LogWarning(context.Failure, "Falha no login com Google.");
+
+                    context.Response.Redirect("/entrar?erro=login-externo");
+                    context.HandleResponse();
+                    return Task.CompletedTask;
+                };
             });
         }
 

@@ -49,6 +49,8 @@ app.UseHttpsRedirection();
 
 app.UseLocalUploads();
 
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseAntiforgery();
 
 app.MapHealth();
