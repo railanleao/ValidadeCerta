@@ -1,6 +1,6 @@
 <article class="offer">
     <div class="offer-photo">
-        <img src="@PhotoUrl" alt="@Name" loading="lazy" width="400" height="300" />
+        <img src="@PhotoUrl" alt="@Name" width="400" height="300" loading="@(Priority ? "eager" : "lazy")" fetchpriority="@(Priority ? "high" : "auto")" />
         <span class="offer-discount">
             <Badge Variant="BadgeVariant.Discount">-@DiscountPercent%</Badge>
         </span>
@@ -84,4 +84,7 @@
 
     [Parameter]
     public string ReserveHref { get; set; } = "#";
+
+    [Parameter]
+    public bool Priority { get; set; }
 }

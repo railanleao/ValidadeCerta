@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 using ValidadeCerta.Infrastructure;
@@ -6,6 +8,7 @@ using ValidadeCerta.Web.Common;
 using ValidadeCerta.Web.Components;
 using ValidadeCerta.Web.Identity;
 using ValidadeCerta.Web.Products;
+using ValidadeCerta.Web.Showcase;
 using ValidadeCerta.Web.Stores;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,10 +23,20 @@ builder.Services.PostConfigure<LocalImageStorageOptions>(options =>
         options.RootPath = Path.Combine(builder.Environment.ContentRootPath, "App_Data", "uploads");
 });
 
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Fastest);
+builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Fastest);
+
 builder.Services.AddWebIdentity(builder.Configuration);
 builder.Services.AddSingleton<BusinessClock>();
 builder.Services.AddScoped<StoreService>();
 builder.Services.AddScoped<ProductService>();
+builder.Services.AddScoped<ShowcaseService>();
 
 var app = builder.Build();
 
@@ -39,6 +52,7 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
     app.UseHsts();
 }
+app.UseResponseCompression();
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
 

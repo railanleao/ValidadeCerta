@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using ValidadeCerta.Domain.Common;
 using ValidadeCerta.Domain.Enums;
 using ValidadeCerta.Domain.ValueObjects;
@@ -7,6 +8,11 @@ namespace ValidadeCerta.Domain.Entities;
 public class Product : Entity
 {
     public const decimal MinimumOfferDiscountPercent = 10m;
+
+    public static Expression<Func<Product, bool>> VisibleInShowcase(DateOnly today)
+        => p => p.Status == ProductStatus.Active
+            && p.Quantity - p.ReservedQuantity - p.PickedUpQuantity > 0
+            && p.ExpirationDate >= today;
 
     private Product()
     {

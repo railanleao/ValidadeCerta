@@ -7,9 +7,12 @@
     <meta name="theme-color" content="#15803D" />
     <base href="/" />
     <ResourcePreloader />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@700;800&display=swap" />
+    <link rel="preload" href="@Assets["fonts/inter-latin.woff2"]" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="@Assets["fonts/nunito-latin.woff2"]" as="font" type="font/woff2" crossorigin />
+    <style>
+        @@font-face { font-family: "Inter"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("@Assets["fonts/inter-latin.woff2"]") format("woff2"); }
+        @@font-face { font-family: "Nunito"; font-style: normal; font-weight: 700 800; font-display: swap; src: url("@Assets["fonts/nunito-latin.woff2"]") format("woff2"); }
+    </style>
     <link rel="stylesheet" href="@Assets["css/tokens.css"]" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["ValidadeCerta.Web.styles.css"]" />
@@ -22,6 +25,7 @@
     <ReconnectModal />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
     <script src="@Assets["js/store-map.js"]"></script>
+    <script src="@Assets["js/location.js"]"></script>
 </body>
 
 </html>

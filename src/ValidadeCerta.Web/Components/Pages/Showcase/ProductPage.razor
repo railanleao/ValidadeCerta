@@ -1,0 +1,96 @@
+@page "/produto/{Id:guid}/{Slug?}"
+@using ValidadeCerta.Domain.Enums
+@inject ShowcaseService Showcase
+@inject NavigationManager Navigation
+
+@if (detail is not null)
+{
+    var offer = detail.Offer;
+    var store = detail.Store;
+    var daysRemaining = offer.ExpirationDate.DayNumber - Showcase.Today.DayNumber;
+
+    <SeoHead Title="@($"{offer.Name} por {Formatting.Currency(offer.CurrentPrice)} · {store.Name} · Validade Certa")"
+             Description="@($"{offer.Name} com {offer.DiscountPercent}% de desconto em {store.Name}, Parauapebas. De {Formatting.Currency(offer.OriginalPrice)} por {Formatting.Currency(offer.CurrentPrice)}. Reserve e retire na loja.")"
+             CanonicalPath="@OfferLinks.Product(offer.Id, offer.Name)"
+             ImagePath="@offer.PhotoUrl" />
+
+    <p><a href="/">← Ver todas as ofertas</a></p>
+
+    <article class="product">
+        <div class="product-photo">
+            <img src="@offer.PhotoUrl" alt="@offer.Name" width="1200" height="900" fetchpriority="high" />
+            <span class="product-discount"><Badge Variant="BadgeVariant.Discount">-@offer.DiscountPercent%</Badge></span>
+        </div>
+
+        <div class="product-info stack">
+            <h1>@offer.Name</h1>
+
+            <p class="prices tabular">
+                <span class="visually-hidden">De</span>
+                <s>@Formatting.Currency(offer.OriginalPrice)</s>
+                <span class="visually-hidden">por</span>
+                <strong>@Formatting.Currency(offer.CurrentPrice)</strong>
+                <span class="muted">/ @offer.Unit</span>
+            </p>
+
+            <div class="tags">
+                <ExpirationBadge DaysRemaining="daysRemaining" />
+                @if (offer.StorageCondition != StorageCondition.RoomTemperature)
+                {
+                    <Badge Icon="@(offer.StorageCondition == StorageCondition.Frozen ? "snowflake" : "thermometer")">@ProductService.StorageLabel(offer.StorageCondition)</Badge>
+                }
+                <Badge>@offer.Category</Badge>
+            </div>
+
+            <dl class="facts">
+                <dt>Validade</dt>
+                <dd class="tabular">@offer.ExpirationDate.ToString("dd/MM/yyyy")</dd>
+                <dt>Disponível</dt>
+                <dd class="tabular">@offer.Available @(offer.Available == 1 ? "unidade" : "unidades")</dd>
+            </dl>
+
+            <div class="reserve">
+                <Button Disabled="true" Icon="shopping-basket" FullWidth="true">Reservar</Button>
+                <p class="muted">As reservas pelo site chegam em breve. Enquanto isso, fale com a loja pelo WhatsApp.</p>
+            </div>
+        </div>
+    </article>
+
+    <section class="store-card" aria-labelledby="store-title">
+        <h2 id="store-title">
+            <a href="@OfferLinks.Store(store.Id, store.Name)">@store.Name</a>
+        </h2>
+        <p class="muted">
+            @store.Type · @store.Address · <span class="tabular">@Formatting.Distance(offer.DistanceMeters / 1000)</span> de @location.Label
+        </p>
+        <p class="muted"><Icon Name="clock" Size="16" /> @store.OpeningHours</p>
+        <div class="store-actions">
+            <Button Href="@OfferLinks.WhatsApp(store.WhatsApp, $"Olá! Vi o anúncio de {offer.Name} no Validade Certa.")" Variant="ButtonVariant.Secondary" target="_blank" rel="noopener">Falar no WhatsApp</Button>
+            <Button Href="@OfferLinks.Store(store.Id, store.Name)" Variant="ButtonVariant.Text" Icon="store">Ver todas as ofertas da loja</Button>
+        </div>
+        <StoreMap Id="product-store-map" Latitude="store.Location.Y" Longitude="store.Location.X" Height="240" Label="@($"Localização de {store.Name}")" />
+    </section>
+}
+
+@code {
+    private OfferDetail? detail;
+    private ShopperLocation location = default!;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [Parameter]
+    public string? Slug { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        location = ShopperLocation.Resolve(HttpContext, neighborhoodKey: null);
+        detail = await Showcase.GetOfferAsync(Id, location.Point);
+
+        if (detail is null)
+            Navigation.NotFound();
+    }
+}
