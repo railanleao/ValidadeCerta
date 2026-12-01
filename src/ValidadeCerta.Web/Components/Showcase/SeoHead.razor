@@ -1,0 +1,47 @@
+@inject NavigationManager Navigation
+
+<PageTitle>@Title</PageTitle>
+<HeadContent>
+    <meta name="description" content="@Description" />
+    <link rel="canonical" href="@Absolute(CanonicalPath)" />
+    @if (PreviousPath is not null)
+    {
+        <link rel="prev" href="@Absolute(PreviousPath)" />
+    }
+    @if (NextPath is not null)
+    {
+        <link rel="next" href="@Absolute(NextPath)" />
+    }
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Validade Certa" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content="@Title" />
+    <meta property="og:description" content="@Description" />
+    <meta property="og:url" content="@Absolute(CanonicalPath)" />
+    @if (ImagePath is not null)
+    {
+        <meta property="og:image" content="@Absolute(ImagePath)" />
+    }
+</HeadContent>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Description { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string CanonicalPath { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? ImagePath { get; set; }
+
+    [Parameter]
+    public string? PreviousPath { get; set; }
+
+    [Parameter]
+    public string? NextPath { get; set; }
+
+    private string Absolute(string path) => Navigation.ToAbsoluteUri(path.TrimStart('/')).AbsoluteUri;
+}

@@ -6,6 +6,7 @@ using ValidadeCerta.Web.Common;
 using ValidadeCerta.Web.Components;
 using ValidadeCerta.Web.Identity;
 using ValidadeCerta.Web.Products;
+using ValidadeCerta.Web.Showcase;
 using ValidadeCerta.Web.Stores;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,6 +25,7 @@ builder.Services.AddWebIdentity(builder.Configuration);
 builder.Services.AddSingleton<BusinessClock>();
 builder.Services.AddScoped<StoreService>();
 builder.Services.AddScoped<ProductService>();
+builder.Services.AddScoped<ShowcaseService>();
 
 var app = builder.Build();
 

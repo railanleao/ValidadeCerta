@@ -33,9 +33,6 @@ public sealed class StoreService(AppDbContext db, ILogger<StoreService> logger)
     public Task<List<Store>> ListByStatusAsync(StoreStatus status)
         => db.Stores.AsNoTracking().Where(s => s.Status == status).OrderBy(s => s.Name).ToListAsync();
 
-    public Task<List<Store>> ListVisibleInShowcaseAsync()
-        => db.Stores.AsNoTracking().Where(Store.VisibleInShowcase).OrderBy(s => s.Name).ToListAsync();
-
     public async Task<Dictionary<StoreStatus, int>> CountByStatusAsync()
         => await db.Stores.GroupBy(s => s.Status).ToDictionaryAsync(g => g.Key, g => g.Count());
 
