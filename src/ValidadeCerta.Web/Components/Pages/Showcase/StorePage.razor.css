@@ -1,0 +1,31 @@
+.store-header {
+    display: grid;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+}
+
+.store-header h1,
+.store-header p {
+    margin: 0;
+}
+
+.offers {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.offers > li {
+    display: flex;
+}
+
+.offers > li > ::deep .offer {
+    flex: 1;
+}
+
+@media (min-width: 768px) {
+    .store-header {
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+    }
+}

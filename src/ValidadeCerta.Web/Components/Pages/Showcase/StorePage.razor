@@ -1,0 +1,83 @@
+@page "/loja/{Id:guid}/{Slug?}"
+@using ValidadeCerta.Domain.Entities
+@using ValidadeCerta.Domain.Enums
+@inject ShowcaseService Showcase
+@inject NavigationManager Navigation
+
+@if (store is not null)
+{
+    <SeoHead Title="@($"{store.Name}: ofertas perto da validade · Validade Certa")"
+             Description="@($"Ofertas com desconto de {store.Name} ({store.Type}) em {store.Address}, Parauapebas. Reserve e retire na loja.")"
+             CanonicalPath="@OfferLinks.Store(store.Id, store.Name)"
+             ImagePath="@offers.FirstOrDefault()?.PhotoUrl" />
+
+    <p><a href="/">← Ver todas as ofertas</a></p>
+
+    <header class="store-header">
+        <div class="stack">
+            <h1>@store.Name</h1>
+            <p class="muted">@store.Type · @store.Address</p>
+            <p class="muted"><Icon Name="clock" Size="16" /> @store.OpeningHours</p>
+            <div>
+                <Button Href="@OfferLinks.WhatsApp(store.WhatsApp, "Olá! Encontrei sua loja no Validade Certa.")" Variant="ButtonVariant.Secondary" target="_blank" rel="noopener">Falar no WhatsApp</Button>
+            </div>
+        </div>
+        <StoreMap Id="store-page-map" Latitude="store.Location.Y" Longitude="store.Location.X" Height="220" Label="@($"Localização de {store.Name}")" />
+    </header>
+
+    <h2>Ofertas da loja</h2>
+    @if (offers.Count == 0)
+    {
+        <p class="muted">Esta loja não tem ofertas no momento.</p>
+    }
+    else
+    {
+        <ul class="offer-grid offers">
+            @foreach (var offer in offers)
+            {
+                <li>
+                    <OfferCard Name="@offer.Name"
+                               PhotoUrl="@offer.PhotoUrl"
+                               OriginalPrice="offer.OriginalPrice"
+                               CurrentPrice="offer.CurrentPrice"
+                               DiscountPercent="offer.DiscountPercent"
+                               DaysRemaining="@(offer.ExpirationDate.DayNumber - Showcase.Today.DayNumber)"
+                               StoreName="@offer.StoreName"
+                               DistanceKm="@(offer.DistanceMeters / 1000)"
+                               StorageLabel="@(offer.StorageCondition == StorageCondition.RoomTemperature ? null : ProductService.StorageLabel(offer.StorageCondition))"
+                               StorageIcon="@(offer.StorageCondition == StorageCondition.Frozen ? "snowflake" : "thermometer")"
+                               DetailHref="@OfferLinks.Product(offer.Id, offer.Name)"
+                               ReserveHref="@OfferLinks.Product(offer.Id, offer.Name)"
+                               Priority="@(offer == offers[0])" />
+                </li>
+            }
+        </ul>
+    }
+}
+
+@code {
+    private Store? store;
+    private List<OfferItem> offers = [];
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [Parameter]
+    public string? Slug { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        store = await Showcase.GetStoreAsync(Id);
+        if (store is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        var location = ShopperLocation.Resolve(HttpContext, neighborhoodKey: null);
+        offers = await Showcase.ListStoreOffersAsync(store.Id, location.Point);
+    }
+}

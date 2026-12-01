@@ -1,0 +1,102 @@
+@page "/entrar"
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Identity
+@using ValidadeCerta.Infrastructure.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Entrar · Validade Certa</PageTitle>
+
+<div class="auth-card">
+    <h1>Entrar</h1>
+    <p class="muted">Acesse sua conta para reservar ofertas ou gerenciar sua loja.</p>
+
+    <StatusMessage Message="@errorMessage" />
+
+    <EditForm Model="Input" method="post" OnValidSubmit="LoginUserAsync" FormName="login" class="form">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="alert alert-error validation-errors" />
+
+        <div class="field">
+            <label for="email">E-mail</label>
+            <InputText id="email" type="email" @bind-Value="Input.Email" class="input" autocomplete="username" aria-required="true" />
+        </div>
+
+        <div class="field">
+            <label for="password">Senha</label>
+            <InputText id="password" type="password" @bind-Value="Input.Password" class="input" autocomplete="current-password" aria-required="true" />
+        </div>
+
+        <label class="check">
+            <InputCheckbox @bind-Value="Input.RememberMe" />
+            <span>Manter conectado neste aparelho</span>
+        </label>
+
+        <Button Type="submit" FullWidth="true">Entrar</Button>
+    </EditForm>
+
+    <ExternalLoginPicker ReturnUrl="@ReturnUrl" />
+
+    <p class="muted register-link">
+        Ainda não tem conta? <a href="@RegisterHref">Criar conta</a>
+    </p>
+</div>
+
+@code {
+    private string? errorMessage;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm]
+    private InputModel Input { get; set; } = default!;
+
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+
+    private string RegisterHref => string.IsNullOrEmpty(ReturnUrl)
+        ? "criar-conta"
+        : $"criar-conta?returnUrl={Uri.EscapeDataString(ReturnUrl)}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new();
+
+        if (HttpMethods.IsGet(HttpContext.Request.Method))
+        {
+            await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+        }
+    }
+
+    private async Task LoginUserAsync()
+    {
+        var result = await SignInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: true);
+
+        if (result.Succeeded)
+        {
+            RedirectManager.RedirectTo(ReturnUrl);
+        }
+        else if (result.IsLockedOut)
+        {
+            errorMessage = "Muitas tentativas sem sucesso. Tente novamente em alguns minutos.";
+        }
+        else
+        {
+            errorMessage = "E-mail ou senha incorretos.";
+        }
+    }
+
+    private sealed class InputModel
+    {
+        [Required(ErrorMessage = "Informe o e-mail.")]
+        [EmailAddress(ErrorMessage = "Informe um e-mail válido.")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe a senha.")]
+        [DataType(DataType.Password)]
+        public string Password { get; set; } = string.Empty;
+
+        public bool RememberMe { get; set; }
+    }
+}

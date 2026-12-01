@@ -1,9 +1,39 @@
 ﻿@inherits LayoutComponentBase
 
-@Body
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="topbar">
+    <div class="topbar-inner">
+        <a class="brand" href="/">
+            <Icon Name="leaf" Size="24" />
+            <span>Validade Certa</span>
+        </a>
+
+        <nav class="nav" aria-label="Navegação principal">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                <Icon Name="tag" Size="22" />
+                <span>Ofertas</span>
+            </NavLink>
+            <NavLink class="nav-link" href="reservas">
+                <Icon Name="receipt" Size="22" />
+                <span>Reservas</span>
+            </NavLink>
+            <NavLink class="nav-link" href="conta">
+                <Icon Name="user" Size="22" />
+                <span>Conta</span>
+            </NavLink>
+        </nav>
+    </div>
+</header>
+
+<main id="conteudo" class="content" tabindex="-1">
+    @Body
+</main>
 
 <div id="blazor-error-ui" data-nosnippet>
-    An unhandled error has occurred.
-    <a href="." class="reload">Reload</a>
-    <span class="dismiss">🗙</span>
+    Ocorreu um erro inesperado.
+    <a href="." class="reload">Recarregar</a>
+    <button type="button" class="dismiss" aria-label="Fechar">
+        <Icon Name="x" Size="18" />
+    </button>
 </div>

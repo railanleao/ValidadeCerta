@@ -1,0 +1,90 @@
+<article class="offer">
+    <div class="offer-photo">
+        <img src="@PhotoUrl" alt="@Name" width="400" height="300" loading="@(Priority ? "eager" : "lazy")" fetchpriority="@(Priority ? "high" : "auto")" />
+        <span class="offer-discount">
+            <Badge Variant="BadgeVariant.Discount">-@DiscountPercent%</Badge>
+        </span>
+    </div>
+
+    <div class="offer-body">
+        <h3 class="offer-name">
+            <a href="@DetailHref">@Name</a>
+        </h3>
+
+        <p class="offer-prices tabular">
+            <span class="visually-hidden">De</span>
+            <s class="offer-original">@Formatting.Currency(OriginalPrice)</s>
+            <span class="visually-hidden">por</span>
+            <strong class="offer-current">@Formatting.Currency(CurrentPrice)</strong>
+        </p>
+
+        <div class="offer-tags">
+            <ExpirationBadge DaysRemaining="DaysRemaining" />
+            @if (StorageLabel is not null)
+            {
+                <Badge Icon="@StorageIcon">@StorageLabel</Badge>
+            }
+        </div>
+
+        <p class="offer-store">
+            <Icon Name="store" Size="16" />
+            <span class="offer-store-name">@StoreName</span>
+            @if (TrustedStore)
+            {
+                <Icon Name="badge-check" Size="16" Label="Loja confiável" Class="offer-trusted" />
+            }
+            @if (DistanceKm is { } distance)
+            {
+                <span class="offer-distance tabular">· @Formatting.Distance(distance)</span>
+            }
+        </p>
+
+        <div class="offer-action">
+            <Button Href="@ReserveHref" Icon="shopping-basket" FullWidth="true">Reservar</Button>
+        </div>
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string PhotoUrl { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public decimal OriginalPrice { get; set; }
+
+    [Parameter, EditorRequired]
+    public decimal CurrentPrice { get; set; }
+
+    [Parameter, EditorRequired]
+    public int DiscountPercent { get; set; }
+
+    [Parameter, EditorRequired]
+    public int DaysRemaining { get; set; }
+
+    [Parameter, EditorRequired]
+    public string StoreName { get; set; } = string.Empty;
+
+    [Parameter]
+    public double? DistanceKm { get; set; }
+
+    [Parameter]
+    public string? StorageLabel { get; set; }
+
+    [Parameter]
+    public string StorageIcon { get; set; } = "snowflake";
+
+    [Parameter]
+    public bool TrustedStore { get; set; }
+
+    [Parameter]
+    public string DetailHref { get; set; } = "#";
+
+    [Parameter]
+    public string ReserveHref { get; set; } = "#";
+
+    [Parameter]
+    public bool Priority { get; set; }
+}

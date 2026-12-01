@@ -1,27 +1,61 @@
+using System.IO.Compression;
+using Microsoft.AspNetCore.ResponseCompression;
+using ValidadeCerta.Infrastructure;
+using ValidadeCerta.Web.Common;
 using ValidadeCerta.Web.Components;
+using ValidadeCerta.Web.Identity;
+using ValidadeCerta.Web.Products;
+using ValidadeCerta.Web.Showcase;
+using ValidadeCerta.Web.Stores;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddHosting(builder.Configuration, builder.Environment);
+
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Fastest);
+builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Fastest);
+
+builder.Services.AddWebIdentity(builder.Configuration);
+builder.Services.AddSingleton<BusinessClock>();
+builder.Services.AddScoped<StoreService>();
+builder.Services.AddScoped<ProductService>();
+builder.Services.AddScoped<ShowcaseService>();
+
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+await app.PrepareDatabaseAsync();
+await app.Services.SeedIdentityAsync(app.Configuration);
+
+app.UseProxyHeaders();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
+app.UseResponseCompression();
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
 
+app.UseLocalUploads();
+
 app.UseAntiforgery();
 
+app.MapHealth();
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
-app.Run();
+app.MapIdentityEndpoints();
+
+await app.RunAsync();

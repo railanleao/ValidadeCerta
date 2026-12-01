@@ -1,0 +1,13 @@
+.store-summary {
+    margin-top: var(--space-6);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+}
+
+.summary-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}

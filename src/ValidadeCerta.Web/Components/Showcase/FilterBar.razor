@@ -1,0 +1,77 @@
+<form class="filter-bar" method="get" action="/" aria-label="Filtros da vitrine">
+    <div class="filter-field filter-location">
+        <label for="bairro">Perto de</label>
+        <div class="location-row">
+            <select id="bairro" name="bairro" class="input" data-auto-submit data-location-select>
+                @if (Location.FromDevice)
+                {
+                    <option value="" selected>Sua localização</option>
+                }
+                @foreach (var neighborhood in ShopperLocation.Neighborhoods)
+                {
+                    <option value="@neighborhood.Key" selected="@(neighborhood.Key == Location.NeighborhoodKey)">@neighborhood.Name</option>
+                }
+            </select>
+            <button type="button" class="locate" data-use-location data-href="@DeviceHref" aria-label="Usar minha localização" title="Usar minha localização">
+                <Icon Name="map-pin" Size="20" />
+            </button>
+        </div>
+    </div>
+
+    <div class="filter-field filter-category">
+        <label for="categoria">Categoria</label>
+        <select id="categoria" name="categoria" class="input" data-auto-submit>
+            <option value="" selected="@(Category is null)">Todas</option>
+            @foreach (var category in ProductService.Categories)
+            {
+                <option value="@category" selected="@(category == Category)">@category</option>
+            }
+        </select>
+    </div>
+
+    <div class="filter-field">
+        <label for="raio">Distância</label>
+        <select id="raio" name="raio" class="input" data-auto-submit>
+            @foreach (var radius in ShowcaseService.RadiusOptions)
+            {
+                <option value="@radius" selected="@(radius == RadiusKm)">Até @radius km</option>
+            }
+        </select>
+    </div>
+
+    <div class="filter-field">
+        <label for="ordem">Ordenar</label>
+        <select id="ordem" name="ordem" class="input" data-auto-submit>
+            @foreach (var (key, label) in SortOptions)
+            {
+                <option value="@key" selected="@(key == SortKey)">@label</option>
+            }
+        </select>
+    </div>
+
+    <noscript>
+        <button type="submit" class="apply">Filtrar</button>
+    </noscript>
+
+    <p class="location-error" data-location-error role="status" hidden>Não foi possível obter sua localização. Escolha um bairro.</p>
+</form>
+
+@code {
+    [Parameter, EditorRequired]
+    public ShopperLocation Location { get; set; } = default!;
+
+    [Parameter]
+    public string? Category { get; set; }
+
+    [Parameter]
+    public int RadiusKm { get; set; }
+
+    [Parameter, EditorRequired]
+    public string SortKey { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<(string Key, string Label)> SortOptions { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public string DeviceHref { get; set; } = string.Empty;
+}

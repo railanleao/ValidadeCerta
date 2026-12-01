@@ -1,0 +1,29 @@
+@using ValidadeCerta.Domain.Entities
+@using ValidadeCerta.Domain.Enums
+
+<div class="alert @(Store.Status == StoreStatus.Rejected ? "alert-error" : "alert-info")" role="status">
+    <strong>@StoreService.StatusLabel(Store.Status).</strong>@(" ")
+    @switch (Store.Status)
+    {
+        case StoreStatus.PendingApproval:
+            <span>A equipe da plataforma está conferindo os dados. A loja ainda não aparece na vitrine.</span>
+            break;
+        case StoreStatus.Approved:
+            <span>A loja aparece na vitrine e pode receber reservas.</span>
+            break;
+        case StoreStatus.Rejected:
+            <span>Motivo: @Store.RejectionReason?.TrimEnd('.'). Corrija os dados e salve para enviar novamente.</span>
+            break;
+        case StoreStatus.Suspended:
+            <span>A loja foi suspensa pela equipe da plataforma.</span>
+            break;
+        case StoreStatus.Inactive:
+            <span>A loja está inativa e não aparece na vitrine.</span>
+            break;
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public Store Store { get; set; } = default!;
+}

@@ -1,0 +1,29 @@
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Identity
+@using ValidadeCerta.Infrastructure.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+
+@if (externalLogins.Length > 0)
+{
+    <div class="divider">ou</div>
+    <form action="conta/login-externo" method="post" class="stack">
+        <AntiforgeryToken />
+        <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
+        @foreach (var provider in externalLogins)
+        {
+            <Button Type="submit" Variant="ButtonVariant.Secondary" FullWidth="true" name="provider" value="@provider.Name">
+                Continuar com @provider.DisplayName
+            </Button>
+        }
+    </form>
+}
+
+@code {
+    private AuthenticationScheme[] externalLogins = [];
+
+    [Parameter]
+    public string? ReturnUrl { get; set; }
+
+    protected override async Task OnInitializedAsync()
+        => externalLogins = (await SignInManager.GetExternalAuthenticationSchemesAsync()).ToArray();
+}

@@ -1,0 +1,205 @@
+@page "/painel/loja"
+@attribute [Authorize(Policy = IdentityServiceCollectionExtensions.StoreOwnerPolicy)]
+@using System.ComponentModel.DataAnnotations
+@using System.Globalization
+@using ValidadeCerta.Domain.Common
+@using ValidadeCerta.Domain.Entities
+@using ValidadeCerta.Domain.Enums
+@inject StoreService StoreService
+@inject NavigationManager Navigation
+
+<PageTitle>Minha loja · Validade Certa</PageTitle>
+
+<h1>@(store is null ? "Cadastro da loja" : "Minha loja")</h1>
+
+@if (store is not null)
+{
+    <StoreStatusNotice Store="store" />
+}
+else
+{
+    <p class="muted">Depois do envio, a equipe da plataforma confere os dados. A loja só aparece na vitrine após a aprovação.</p>
+}
+
+<StatusMessage Message="@errorMessage" />
+
+<div class="store-form">
+<EditForm Model="Input" method="post" OnValidSubmit="SaveAsync" FormName="store" class="form">
+    <DataAnnotationsValidator />
+    <ValidationSummary class="alert alert-error validation-errors" />
+
+    <fieldset class="form-section">
+        <legend>Dados da loja</legend>
+
+        <div class="field">
+            <label for="name">Nome da loja</label>
+            <InputText id="name" @bind-Value="Input.Name" class="input" aria-required="true" />
+        </div>
+
+        <div class="field">
+            <label for="type">Tipo</label>
+            <InputSelect id="type" @bind-Value="Input.Type" class="input" aria-required="true">
+                <option value="">Selecione</option>
+                @foreach (var type in StoreService.Types)
+                {
+                    <option value="@type">@type</option>
+                }
+            </InputSelect>
+        </div>
+
+        <div class="field">
+            <label for="document">CNPJ ou CPF do responsável</label>
+            <InputText id="document" @bind-Value="Input.Document" class="input" inputmode="numeric" aria-required="true" aria-describedby="document-hint" />
+            <span id="document-hint" class="muted">Visível apenas para a equipe da plataforma.</span>
+        </div>
+    </fieldset>
+
+    <fieldset class="form-section">
+        <legend>Contato e funcionamento</legend>
+
+        <div class="field">
+            <label for="whatsapp">WhatsApp</label>
+            <InputText id="whatsapp" type="tel" @bind-Value="Input.WhatsApp" class="input" inputmode="tel" autocomplete="tel" placeholder="(94) 99999-9999" aria-required="true" />
+        </div>
+
+        <div class="field">
+            <label for="hours">Horário de funcionamento</label>
+            <InputText id="hours" @bind-Value="Input.OpeningHours" class="input" placeholder="Seg a sáb, 7h às 20h" aria-required="true" />
+        </div>
+
+        <div class="field">
+            <label for="window">Prazo para retirada das reservas</label>
+            <InputSelect id="window" @bind-Value="Input.ReservationWindowMinutes" class="input" aria-describedby="window-hint">
+                @foreach (var minutes in StoreService.ReservationWindows)
+                {
+                    <option value="@minutes">@StoreService.WindowLabel(minutes)</option>
+                }
+            </InputSelect>
+            <span id="window-hint" class="muted">Tempo que o cliente tem para buscar o produto depois de reservar.</span>
+        </div>
+    </fieldset>
+
+    <fieldset class="form-section">
+        <legend>Endereço e localização</legend>
+
+        <div class="field">
+            <label for="address">Endereço</label>
+            <InputText id="address" @bind-Value="Input.Address" class="input" autocomplete="street-address" placeholder="Rua, número, bairro" aria-required="true" />
+        </div>
+
+        <div class="field">
+            <span class="field-label" id="map-label">Localização no mapa</span>
+            <span class="muted">Toque no mapa ou arraste o marcador até a porta da loja.</span>
+            <StoreMap Id="store-map" Editable="true" LatitudeInputId="latitude" LongitudeInputId="longitude" Height="320" Label="Mapa para marcar a localização da loja" />
+            <input type="hidden" id="latitude" name="Input.Latitude" value="@Input.Latitude" />
+            <input type="hidden" id="longitude" name="Input.Longitude" value="@Input.Longitude" />
+            <div>
+                <Button Variant="ButtonVariant.Secondary" Icon="map-pin" data-locate-for="store-map">Usar minha localização</Button>
+            </div>
+        </div>
+    </fieldset>
+
+    @if (store is not null && store.Status == StoreStatus.Approved)
+    {
+        <p class="alert alert-info">Se mudar o endereço ou a localização, a loja volta para aprovação e sai da vitrine até ser aprovada novamente.</p>
+    }
+
+    <Button Type="submit" FullWidth="true">@(store is null ? "Enviar para aprovação" : "Salvar alterações")</Button>
+</EditForm>
+</div>
+
+@code {
+    private Store? store;
+    private string? errorMessage;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm]
+    private InputModel Input { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var submitted = Input is not null;
+        Input ??= new InputModel();
+
+        store = await StoreService.GetByOwnerAsync(HttpContext.User.GetUserId());
+        if (!submitted && store is not null)
+        {
+            Input = InputModel.From(store);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!Input.TryGetLocation(out var latitude, out var longitude))
+        {
+            errorMessage = "Marque a localização da loja no mapa.";
+            return;
+        }
+
+        try
+        {
+            await StoreService.SaveForOwnerAsync(HttpContext.User.GetUserId(), new StoreData(
+                Input.Name, Input.Type, Input.Address, latitude, longitude,
+                Input.WhatsApp, Input.OpeningHours, Input.Document, Input.ReservationWindowMinutes));
+        }
+        catch (DomainException ex)
+        {
+            errorMessage = ex.Message;
+            return;
+        }
+
+        Navigation.NavigateTo("painel");
+    }
+
+    private sealed class InputModel
+    {
+        [Required(ErrorMessage = "Informe o nome da loja.")]
+        [StringLength(120, ErrorMessage = "O nome deve ter até 120 caracteres.")]
+        public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Selecione o tipo da loja.")]
+        public string Type { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe o CNPJ ou CPF.")]
+        public string Document { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe o WhatsApp.")]
+        public string WhatsApp { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe o horário de funcionamento.")]
+        [StringLength(200, ErrorMessage = "O horário deve ter até 200 caracteres.")]
+        public string OpeningHours { get; set; } = string.Empty;
+
+        public int ReservationWindowMinutes { get; set; } = Store.DefaultReservationWindowMinutes;
+
+        [Required(ErrorMessage = "Informe o endereço.")]
+        [StringLength(250, ErrorMessage = "O endereço deve ter até 250 caracteres.")]
+        public string Address { get; set; } = string.Empty;
+
+        public string? Latitude { get; set; }
+
+        public string? Longitude { get; set; }
+
+        public bool TryGetLocation(out double latitude, out double longitude)
+        {
+            longitude = 0;
+            return double.TryParse(Latitude, NumberStyles.Float, CultureInfo.InvariantCulture, out latitude)
+                && double.TryParse(Longitude, NumberStyles.Float, CultureInfo.InvariantCulture, out longitude);
+        }
+
+        public static InputModel From(Store store) => new()
+        {
+            Name = store.Name,
+            Type = store.Type,
+            Document = StoreService.FormatDocument(store.Document),
+            WhatsApp = StoreService.FormatPhone(store.WhatsApp),
+            OpeningHours = store.OpeningHours,
+            ReservationWindowMinutes = store.ReservationWindowMinutes,
+            Address = store.Address,
+            Latitude = store.Location.Y.ToString("0.######", CultureInfo.InvariantCulture),
+            Longitude = store.Location.X.ToString("0.######", CultureInfo.InvariantCulture),
+        };
+    }
+}

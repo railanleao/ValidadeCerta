@@ -12,7 +12,7 @@ services:
       - "5432:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
-      - ./docker/db/init:/docker-entrypoint-initdb.d:ro
+      - ./scripts/01-extensions.sql:/docker-entrypoint-initdb.d/01-extensions.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vc} -d ${POSTGRES_DB:-validadecerta}"]
       interval: 5s
@@ -25,7 +25,7 @@ services:
     restart: unless-stopped
 
   app:
-    image: mcr.microsoft.com/dotnet/sdk:10.0
+    image: mcr.microsoft.com/dotnet/sdk:10.0.201
     container_name: vc-app
     working_dir: /src
     command: >
@@ -34,6 +34,10 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Default: "Host=db;Port=5432;Database=${POSTGRES_DB:-validadecerta};Username=${POSTGRES_USER:-vc};Password=${POSTGRES_PASSWORD:-vc_dev_123}"
+      Admin__Email: ${ADMIN_EMAIL:-}
+      Admin__Password: ${ADMIN_PASSWORD:-}
+      Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Authentication__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
       DOTNET_USE_POLLING_FILE_WATCHER: "true"
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
     ports:

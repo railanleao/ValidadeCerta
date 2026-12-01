@@ -1,7 +1,167 @@
 ﻿@page "/"
+@using ValidadeCerta.Domain.Enums
+@inject ShowcaseService Showcase
 
-<PageTitle>Home</PageTitle>
+<SeoHead Title="@Title" Description="@Description" CanonicalPath="@CanonicalPath"
+         PreviousPath="@(result.Page > 1 ? Link(page: result.Page - 1, includeLocation: false) : null)"
+         NextPath="@(result.Page < result.PageCount ? Link(page: result.Page + 1, includeLocation: false) : null)" />
 
-<h1>Hello, world!</h1>
+<h1>Ofertas perto de você</h1>
 
-Welcome to your new app.
+<FilterBar Location="location"
+           Category="@CurrentCategory"
+           RadiusKm="CurrentRadius"
+           SortKey="@CurrentSortKey"
+           SortOptions="@(SortOptions.Select(s => (s.Key, s.Label)).ToList())"
+           DeviceHref="@Link(neighborhood: string.Empty)" />
+
+<p class="muted result-count" role="status">
+    @(result.Total == 1 ? "1 oferta" : $"{result.Total} ofertas") em até @CurrentRadius km de @location.Label
+</p>
+
+@if (result.Items.Count == 0)
+{
+    <div class="empty">
+        <p>Nenhuma oferta encontrada com esses filtros.</p>
+        @if (CurrentRadius < ShowcaseService.RadiusOptions[^1])
+        {
+            <Button Href="@Link(radius: ShowcaseService.RadiusOptions[^1])" Variant="ButtonVariant.Secondary" Icon="map-pin">Buscar em até @ShowcaseService.RadiusOptions[^1] km</Button>
+        }
+    </div>
+}
+else
+{
+    <ul class="offer-grid offers">
+        @foreach (var offer in result.Items)
+        {
+            <li>
+                <OfferCard Name="@offer.Name"
+                           PhotoUrl="@offer.PhotoUrl"
+                           OriginalPrice="offer.OriginalPrice"
+                           CurrentPrice="offer.CurrentPrice"
+                           DiscountPercent="offer.DiscountPercent"
+                           DaysRemaining="@(offer.ExpirationDate.DayNumber - Showcase.Today.DayNumber)"
+                           StoreName="@offer.StoreName"
+                           DistanceKm="@(offer.DistanceMeters / 1000)"
+                           StorageLabel="@StorageLabel(offer)"
+                           StorageIcon="@(offer.StorageCondition == StorageCondition.Frozen ? "snowflake" : "thermometer")"
+                           DetailHref="@OfferLinks.Product(offer.Id, offer.Name)"
+                           ReserveHref="@OfferLinks.Product(offer.Id, offer.Name)"
+                           Priority="@(offer == result.Items[0])" />
+            </li>
+        }
+    </ul>
+
+    @if (result.PageCount > 1)
+    {
+        <nav class="pagination" aria-label="Paginação">
+            @if (result.Page > 1)
+            {
+                <Button Href="@Link(page: result.Page - 1)" Variant="ButtonVariant.Secondary">Anterior</Button>
+            }
+            <span class="muted tabular">Página @result.Page de @result.PageCount</span>
+            @if (result.Page < result.PageCount)
+            {
+                <Button Href="@Link(page: result.Page + 1)" Variant="ButtonVariant.Secondary">Próxima</Button>
+            }
+        </nav>
+    }
+}
+
+@code {
+    private static readonly (string Key, ShowcaseSort Sort, string Label)[] SortOptions =
+    [
+        ("distancia", ShowcaseSort.Distance, "Mais perto"),
+        ("desconto", ShowcaseSort.Discount, "Maior desconto"),
+        ("validade", ShowcaseSort.Expiration, "Vence antes"),
+        ("preco", ShowcaseSort.Price, "Menor preço"),
+    ];
+
+    private ShopperLocation location = default!;
+    private ShowcasePage result = new([], 0, 1, 1);
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "bairro")]
+    private string? NeighborhoodParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = "raio")]
+    private int? RadiusParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = "categoria")]
+    private string? CategoryParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = "ordem")]
+    private string? SortParam { get; set; }
+
+    [SupplyParameterFromQuery(Name = "pagina")]
+    private int? PageParam { get; set; }
+
+    private int CurrentRadius => RadiusParam is { } r && ShowcaseService.RadiusOptions.Contains(r) ? r : ShowcaseService.DefaultRadiusKm;
+
+    private string? CurrentCategory => ProductService.Categories.Contains(CategoryParam) ? CategoryParam : null;
+
+    private ShowcaseSort CurrentSort => SortOptions.FirstOrDefault(s => s.Key == SortParam, SortOptions[0]).Sort;
+
+    private string CurrentSortKey => SortOptions.First(s => s.Sort == CurrentSort).Key;
+
+    private string? CurrentNeighborhood => ShopperLocation.Neighborhoods.Any(n => n.Key == NeighborhoodParam) ? NeighborhoodParam : null;
+
+    private string Title => CurrentCategory is null
+        ? "Ofertas perto da validade em Parauapebas · Validade Certa"
+        : $"{CurrentCategory} com desconto em Parauapebas · Validade Certa";
+
+    private string Description => "Produtos com desconto perto da data de validade nos mercadinhos, padarias e hortifrútis de Parauapebas. Reserve e retire na loja.";
+
+    private string CanonicalPath => Link(page: result.Page, includeLocation: false, includeFilters: false);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        location = ShopperLocation.Resolve(HttpContext, NeighborhoodParam);
+        result = await Showcase.SearchAsync(new ShowcaseQuery(location.Point, CurrentRadius, CurrentCategory, CurrentSort, PageParam ?? 1));
+    }
+
+    private static string? StorageLabel(OfferItem offer)
+        => offer.StorageCondition == StorageCondition.RoomTemperature ? null : ProductService.StorageLabel(offer.StorageCondition);
+
+    private string Link(
+        string? neighborhood = null,
+        int? radius = null,
+        string? category = null,
+        string? sort = null,
+        int? page = null,
+        bool includeLocation = true,
+        bool includeFilters = true)
+    {
+        var query = new List<string>();
+        void Add(string key, string? value)
+        {
+            if (!string.IsNullOrEmpty(value))
+                query.Add($"{key}={Uri.EscapeDataString(value)}");
+        }
+
+        if (includeLocation)
+            Add("bairro", neighborhood ?? CurrentNeighborhood);
+
+        if (includeFilters)
+        {
+            var radiusValue = radius ?? CurrentRadius;
+            Add("raio", radiusValue == ShowcaseService.DefaultRadiusKm ? null : radiusValue.ToString());
+        }
+
+        Add("categoria", category ?? CurrentCategory);
+
+        if (includeFilters)
+        {
+            var sortKey = sort ?? CurrentSortKey;
+            Add("ordem", sortKey == SortOptions[0].Key ? null : sortKey);
+        }
+
+        var filterChanged = neighborhood is not null || radius is not null || category is not null || sort is not null;
+        var pageValue = page ?? (filterChanged ? 1 : result.Page);
+        Add("pagina", pageValue <= 1 ? null : pageValue.ToString());
+
+        return query.Count == 0 ? "/" : "/?" + string.Join('&', query);
+    }
+}

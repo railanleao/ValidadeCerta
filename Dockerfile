@@ -1,7 +1,7 @@
 # Imagem de produção (Render ou qualquer host de containers)
 
 # ---- build ----
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.201 AS build
 WORKDIR /src
 
 # Copia só os .csproj primeiro para aproveitar o cache do restore
@@ -21,6 +21,7 @@ WORKDIR /app
 COPY --from=build /app/publish .
 
 ENV DOTNET_CLI_TELEMETRY_OPTOUT=1
+RUN mkdir -p /app/App_Data/uploads && chown -R $APP_UID /app/App_Data
 USER $APP_UID
 
 # O Render informa a porta pela variável PORT; localmente usa 8080

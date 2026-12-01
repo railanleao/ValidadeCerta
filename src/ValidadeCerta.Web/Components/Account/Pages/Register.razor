@@ -1,0 +1,113 @@
+@page "/criar-conta"
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Identity
+@using ValidadeCerta.Infrastructure.Identity
+@inject AccountService AccountService
+@inject SignInManager<ApplicationUser> SignInManager
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Criar conta · Validade Certa</PageTitle>
+
+<div class="auth-card">
+    <h1>Criar conta</h1>
+    <p class="muted">Reserve ofertas perto de você e retire na loja.</p>
+
+    <StatusMessage Message="@errorMessage" />
+
+    <EditForm Model="Input" method="post" OnValidSubmit="RegisterUserAsync" FormName="register" class="form">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="alert alert-error validation-errors" />
+
+        <div class="field">
+            <label for="name">Nome completo</label>
+            <InputText id="name" @bind-Value="Input.FullName" class="input" autocomplete="name" aria-required="true" />
+        </div>
+
+        <div class="field">
+            <label for="email">E-mail</label>
+            <InputText id="email" type="email" @bind-Value="Input.Email" class="input" autocomplete="email" aria-required="true" />
+        </div>
+
+        <div class="field">
+            <label for="password">Senha</label>
+            <InputText id="password" type="password" @bind-Value="Input.Password" class="input" autocomplete="new-password" aria-required="true" aria-describedby="password-hint" />
+            <span id="password-hint" class="muted">Mínimo de 8 caracteres, com letras e números.</span>
+        </div>
+
+        <div class="field">
+            <label for="confirm-password">Confirme a senha</label>
+            <InputText id="confirm-password" type="password" @bind-Value="Input.ConfirmPassword" class="input" autocomplete="new-password" aria-required="true" />
+        </div>
+
+        <label class="check">
+            <InputCheckbox @bind-Value="Input.IsStoreOwner" />
+            <span>Tenho um comércio e quero anunciar produtos</span>
+        </label>
+
+        <label class="check">
+            <InputCheckbox @bind-Value="Input.AcceptTerms" />
+            <span>Li e aceito os <a href="termos" target="_blank">Termos de Uso</a> e a <a href="privacidade" target="_blank">Política de Privacidade</a></span>
+        </label>
+
+        <Button Type="submit" FullWidth="true">Criar conta</Button>
+    </EditForm>
+
+    <ExternalLoginPicker ReturnUrl="@ReturnUrl" />
+
+    <p class="muted login-link">
+        Já tem conta? <a href="entrar">Entrar</a>
+    </p>
+</div>
+
+@code {
+    private string? errorMessage;
+
+    [SupplyParameterFromForm]
+    private InputModel Input { get; set; } = default!;
+
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+
+    protected override void OnInitialized() => Input ??= new();
+
+    private async Task RegisterUserAsync()
+    {
+        var (result, user) = await AccountService.CreateWithPasswordAsync(
+            new NewAccount(Input.FullName, Input.Email, Input.IsStoreOwner),
+            Input.Password);
+
+        if (!result.Succeeded)
+        {
+            errorMessage = string.Join(" ", result.Errors.Select(e => e.Description).Distinct());
+            return;
+        }
+
+        await SignInManager.SignInAsync(user, isPersistent: false);
+        RedirectManager.RedirectTo(Input.IsStoreOwner ? "painel" : ReturnUrl);
+    }
+
+    private sealed class InputModel
+    {
+        [Required(ErrorMessage = "Informe seu nome.")]
+        [StringLength(120, ErrorMessage = "O nome deve ter até 120 caracteres.")]
+        public string FullName { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe o e-mail.")]
+        [EmailAddress(ErrorMessage = "Informe um e-mail válido.")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe a senha.")]
+        [StringLength(100, MinimumLength = 8, ErrorMessage = "A senha deve ter pelo menos 8 caracteres.")]
+        [DataType(DataType.Password)]
+        public string Password { get; set; } = string.Empty;
+
+        [DataType(DataType.Password)]
+        [Compare(nameof(Password), ErrorMessage = "As senhas não conferem.")]
+        public string ConfirmPassword { get; set; } = string.Empty;
+
+        public bool IsStoreOwner { get; set; }
+
+        [Range(typeof(bool), "true", "true", ErrorMessage = "É preciso aceitar os Termos de Uso e a Política de Privacidade.")]
+        public bool AcceptTerms { get; set; }
+    }
+}
