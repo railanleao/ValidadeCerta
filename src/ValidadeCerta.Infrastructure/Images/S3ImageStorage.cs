@@ -56,14 +56,22 @@ public sealed class S3ImageStorage : IImageStorage, IDisposable
         var key = ObjectKeys.New(folder);
 
         using var content = new MemoryStream(image.Content);
-        await client.PutObjectAsync(new PutObjectRequest
+        try
         {
-            BucketName = settings.Bucket,
-            Key = key,
-            InputStream = content,
-            ContentType = ProcessedImage.ContentType,
-            Headers = { CacheControl = "public, max-age=31536000, immutable" },
-        }, cancellationToken);
+            await client.PutObjectAsync(new PutObjectRequest
+            {
+                BucketName = settings.Bucket,
+                Key = key,
+                InputStream = content,
+                ContentType = ProcessedImage.ContentType,
+                UseChunkEncoding = false,
+                Headers = { CacheControl = "public, max-age=31536000, immutable" },
+            }, cancellationToken);
+        }
+        catch (AmazonServiceException ex)
+        {
+            throw new ImageStorageException($"Falha ao enviar a imagem para o bucket '{settings.Bucket}': {ex.ErrorCode} {ex.Message}", ex);
+        }
 
         return ObjectKeys.ToUrl(settings.PublicBaseUrl, key);
     }
@@ -74,7 +82,14 @@ public sealed class S3ImageStorage : IImageStorage, IDisposable
         if (key is null)
             return;
 
-        await client.DeleteObjectAsync(settings.Bucket, key, cancellationToken);
+        try
+        {
+            await client.DeleteObjectAsync(settings.Bucket, key, cancellationToken);
+        }
+        catch (AmazonServiceException ex)
+        {
+            throw new ImageStorageException($"Falha ao apagar a imagem '{key}': {ex.ErrorCode} {ex.Message}", ex);
+        }
     }
 
     public void Dispose() => client.Dispose();
