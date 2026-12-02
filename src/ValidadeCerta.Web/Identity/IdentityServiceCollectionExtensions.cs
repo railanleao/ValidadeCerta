@@ -14,6 +14,9 @@ public static class IdentityServiceCollectionExtensions
         services.AddCascadingAuthenticationState();
         services.AddScoped<IdentityRedirectManager>();
         services.AddScoped<AccountService>();
+        services.AddScoped<AccountEmailService>();
+        services.AddMemoryCache();
+        services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(24));
         services.AddSingleton(TimeProvider.System);
 
         var authentication = services

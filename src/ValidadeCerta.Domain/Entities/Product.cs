@@ -11,7 +11,7 @@ public class Product : Entity
 
     public static Expression<Func<Product, bool>> VisibleInShowcase(DateOnly today)
         => p => p.Status == ProductStatus.Active
-            && p.Quantity - p.ReservedQuantity - p.PickedUpQuantity > 0
+            && p.Quantity - p.ReservedQuantity - p.PickedUpQuantity - p.SoldAtCounterQuantity > 0
             && p.ExpirationDate >= today;
 
     private Product()
@@ -95,11 +95,15 @@ public class Product : Entity
 
     public int PickedUpQuantity { get; private set; }
 
+    public int SoldAtCounterQuantity { get; private set; }
+
     public decimal? EstimatedWeightKg { get; private set; }
 
     public ProductStatus Status { get; private set; }
 
-    public int AvailableQuantity => Quantity - ReservedQuantity - PickedUpQuantity;
+    public int AvailableQuantity => Quantity - ReservedQuantity - PickedUpQuantity - SoldAtCounterQuantity;
+
+    public int SoldQuantity => PickedUpQuantity + SoldAtCounterQuantity;
 
     public int DisplayedDiscountPercent
         => (int)Math.Round((1m - (CurrentPrice / OriginalPrice)) * 100m, MidpointRounding.AwayFromZero);
@@ -214,8 +218,8 @@ public class Product : Entity
     {
         if (quantity <= 0)
             throw new DomainException("A quantidade deve ser maior que zero.");
-        if (quantity < ReservedQuantity + PickedUpQuantity)
-            throw new DomainException("A quantidade não pode ser menor do que a já reservada ou retirada.");
+        if (quantity < ReservedQuantity + SoldQuantity)
+            throw new DomainException("A quantidade não pode ser menor do que a já reservada ou vendida.");
 
         Quantity = quantity;
         RefreshStockStatus();
@@ -252,6 +256,23 @@ public class Product : Entity
 
         ReservedQuantity -= quantity;
         PickedUpQuantity += quantity;
+    }
+
+    internal void RegisterCounterSale(int quantity, DateOnly today)
+    {
+        if (IsExpired(today) || Status == ProductStatus.Expired)
+            throw new DomainException("Não é possível registrar venda de produto vencido.");
+        if (Status == ProductStatus.Paused)
+            throw new DomainException("Reative o anúncio para registrar vendas no balcão.");
+        if (Status != ProductStatus.Active)
+            throw new DomainException("Este produto não tem quantidade disponível para venda.");
+        if (quantity <= 0)
+            throw new DomainException("A quantidade vendida deve ser de pelo menos 1.");
+        if (quantity > AvailableQuantity)
+            throw new DomainException($"A quantidade vendida não pode passar do disponível ({AvailableQuantity}).");
+
+        SoldAtCounterQuantity += quantity;
+        RefreshStockStatus();
     }
 
     public void Pause()

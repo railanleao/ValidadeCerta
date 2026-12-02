@@ -1,0 +1,36 @@
+@inject AccountEmailService AccountEmailService
+@inject NavigationManager Navigation
+
+@if (resultMessage is not null)
+{
+    <p class="alert @(result == EmailSendResult.Sent ? "alert-info" : "alert-error")" role="status">@resultMessage</p>
+}
+
+<form method="post" @formname="resend-confirmation" @onsubmit="ResendAsync">
+    <AntiforgeryToken />
+    <Button Type="submit" Variant="@Variant" Icon="mail" FullWidth="true">Reenviar e-mail de confirmação</Button>
+</form>
+
+@code {
+    private EmailSendResult? result;
+    private string? resultMessage;
+
+    [Parameter, EditorRequired]
+    public ApplicationUser User { get; set; } = default!;
+
+    [Parameter]
+    public ButtonVariant Variant { get; set; } = ButtonVariant.Secondary;
+
+    private async Task ResendAsync()
+    {
+        result = await AccountEmailService.SendConfirmationAsync(User, Navigation.BaseUri);
+        resultMessage = MessageFor(result.Value, User.Email);
+    }
+
+    public static string MessageFor(EmailSendResult result, string? email) => result switch
+    {
+        EmailSendResult.Sent => $"Enviamos um novo link para {email}.",
+        EmailSendResult.Throttled => "Você pediu um e-mail há pouco. Aguarde um minuto e tente de novo.",
+        _ => "Não conseguimos enviar o e-mail agora. Tente novamente em instantes.",
+    };
+}

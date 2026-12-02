@@ -18,6 +18,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<Reservation> Reservations => Set<Reservation>();
 
+    public DbSet<CounterSale> CounterSales => Set<CounterSale>();
+
     public DbSet<Consumer> Consumers => Set<Consumer>();
 
     public DbSet<PartnerInstitution> PartnerInstitutions => Set<PartnerInstitution>();

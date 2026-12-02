@@ -23,7 +23,7 @@ else if (IsNew || product is not null)
     {
         <div class="status-row">
             <Badge Variant="@(product.Status == ProductStatus.Active ? BadgeVariant.Success : BadgeVariant.Neutral)">@ProductService.StatusLabel(product.Status)</Badge>
-            <span class="muted tabular">@product.ReservedQuantity reservado(s) · @product.PickedUpQuantity retirado(s)</span>
+            <span class="muted tabular">@product.AvailableQuantity disponível(is) · @product.ReservedQuantity reservado(s) · @product.SoldQuantity vendido(s)</span>
             <form method="post" @formname="product-status" @onsubmit="ToggleStatusAsync" class="status-form">
                 <AntiforgeryToken />
                 <Button Type="submit" Variant="ButtonVariant.Text">@(product.Status == ProductStatus.Paused ? "Reativar anúncio" : "Pausar anúncio")</Button>
@@ -32,6 +32,50 @@ else if (IsNew || product is not null)
     }
 
     <StatusMessage Message="@errorMessage" />
+
+    @if (SaleResult == "ok")
+    {
+        <p class="alert alert-info" role="status">Venda registrada. O disponível na vitrine já foi atualizado.</p>
+    }
+
+    @if (product is not null)
+    {
+        <section class="form-section counter-sale" aria-labelledby="counter-sale-title">
+            <h2 id="counter-sale-title" class="section-title">Venda no balcão</h2>
+            @if (product.Status == ProductStatus.Active && product.AvailableQuantity > 0)
+            {
+                <p class="muted">Vendeu este produto direto na loja? Registre aqui para a vitrine mostrar só o que ainda está disponível.</p>
+                <form method="post" @formname="counter-sale" @onsubmit="RegisterSaleAsync" class="counter-sale-form">
+                    <AntiforgeryToken />
+                    <div class="field">
+                        <label for="sale-quantity">Quantidade vendida</label>
+                        <input id="sale-quantity" name="SaleQuantity" type="number" class="input tabular" min="1" max="@product.AvailableQuantity" value="1" required />
+                    </div>
+                    <Button Type="submit" Icon="receipt">Registrar venda no balcão</Button>
+                </form>
+            }
+            else
+            {
+                <p class="muted">@SaleUnavailableReason(product)</p>
+            }
+
+            @if (sales.Count > 0)
+            {
+                <h3 class="history-title">Histórico</h3>
+                <ul class="sale-history">
+                    @foreach (var sale in sales)
+                    {
+                        <li class="tabular">
+                            <span>@sale.SoldAt.ToOffset(BusinessClock.TimeZone.GetUtcOffset(sale.SoldAt)).ToString("dd/MM 'às' HH:mm")</span>
+                            <span>@sale.Quantity × @Formatting.Currency(sale.UnitPrice)</span>
+                            <strong>@Formatting.Currency(sale.RecoveredAmount)</strong>
+                        </li>
+                    }
+                </ul>
+                <p class="muted tabular">Total recuperado no balcão: <strong>@Formatting.Currency(sales.Sum(s => s.RecoveredAmount))</strong></p>
+            }
+        </section>
+    }
 
     <div class="product-form">
         <EditForm Model="Input" method="post" OnValidSubmit="SaveAsync" FormName="product" class="form" enctype="multipart/form-data">
@@ -153,6 +197,14 @@ else if (IsNew || product is not null)
     [SupplyParameterFromForm(FormName = "product")]
     private InputModel Input { get; set; } = default!;
 
+    [SupplyParameterFromForm(FormName = "counter-sale")]
+    private int SaleQuantity { get; set; }
+
+    [SupplyParameterFromQuery(Name = "venda")]
+    private string? SaleResult { get; set; }
+
+    private List<CounterSale> sales = [];
+
     private bool IsNew => ProductId is null;
 
     private Guid OwnerId => HttpContext.User.GetUserId();
@@ -178,6 +230,36 @@ else if (IsNew || product is not null)
 
         if (!submitted)
             Input = InputModel.From(product);
+
+        sales = await ProductService.ListCounterSalesAsync(OwnerId, product.Id);
+    }
+
+    private async Task RegisterSaleAsync()
+    {
+        try
+        {
+            await ProductService.RegisterCounterSaleAsync(OwnerId, product!.Id, SaleQuantity);
+        }
+        catch (DomainException ex)
+        {
+            errorMessage = ex.Message;
+            return;
+        }
+
+        Navigation.NavigateTo($"painel/produtos/{product.Id}?venda=ok");
+    }
+
+    private string SaleUnavailableReason(Product current)
+    {
+        if (current.IsExpired(ProductService.Today) || current.Status == ProductStatus.Expired)
+            return "Produto vencido não pode ser vendido.";
+
+        return current.Status switch
+        {
+            ProductStatus.Paused => "Reative o anúncio para registrar vendas no balcão.",
+            ProductStatus.SoldOut => "Produto esgotado. Aumente a quantidade para voltar a vender.",
+            _ => "Não há quantidade disponível para venda.",
+        };
     }
 
     private async Task SaveAsync()

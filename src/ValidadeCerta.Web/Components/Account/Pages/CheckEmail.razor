@@ -1,0 +1,49 @@
+@page "/conta/verifique-email"
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> UserManager
+
+<PageTitle>Confirme seu e-mail · Validade Certa</PageTitle>
+
+<div class="auth-card stack">
+    <h1>Confirme seu e-mail</h1>
+
+    @if (user is not null && user.EmailConfirmed)
+    {
+        <p>Seu e-mail já está confirmado. Tudo pronto para reservar ofertas.</p>
+    }
+    else if (user is not null)
+    {
+        @if (DeliveryFailed)
+        {
+            <p class="alert alert-error" role="alert">Sua conta foi criada, mas não conseguimos enviar o e-mail agora. Use o botão abaixo para tentar de novo.</p>
+        }
+        else
+        {
+            <p>Enviamos um link de confirmação para <strong>@user.Email</strong>.</p>
+        }
+        <p class="muted">Abra o e-mail e clique em "Confirmar e-mail" para poder reservar ofertas. Não encontrou? Veja também a caixa de spam ou de promoções.</p>
+        <ResendConfirmationForm User="user" />
+    }
+
+    <Button Href="@ContinueHref" Variant="@(user is { EmailConfirmed: true } ? ButtonVariant.Primary : ButtonVariant.Text)" FullWidth="true">Continuar</Button>
+</div>
+
+@code {
+    private ApplicationUser? user;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "continuar")]
+    private string? ContinueUrl { get; set; }
+
+    [SupplyParameterFromQuery(Name = "falha")]
+    private string? Failure { get; set; }
+
+    private bool DeliveryFailed => Failure == "1";
+
+    private string ContinueHref => IdentityRedirectManager.LocalPath(ContinueUrl) is { Length: > 0 } path ? path : "./";
+
+    protected override async Task OnInitializedAsync() => user = await UserManager.GetUserAsync(HttpContext.User);
+}
