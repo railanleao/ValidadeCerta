@@ -190,7 +190,8 @@ Consumidor reserva ──▶ PENDENTE (código 6 dígitos + QR, prazo de retirad
 - Ao passar da validade, o produto é **despublicado automaticamente**.
 - A responsabilidade sanitária pelo produto é do estabelecimento (declarada nos termos de uso).
 
-### Desconto progressivo
+### Desconto progressivo (adiado)
+> Fora do MVP: o campo não aparece no cadastro de produtos. A ideia será validada com os lojistas do piloto antes de ser desenvolvida.
 Cada produto tem a opção `DescontoProgressivoAtivo`:
 
 | Situação | Comportamento |
@@ -364,9 +365,9 @@ Doacao
 ## 🛣️ Roadmap
 
 - **Fase 0 – Validação:** conversar com 10+ comerciantes locais; fechar 10–15 parceiros piloto.
-- **Fase 1 – MVP:** vitrine, cadastro web, reservas com código/QR, desconto progressivo, expiração automática.
+- **Fase 1 – MVP:** vitrine, cadastro web, reservas com código/QR, expiração automática.
 - **Fase 2 – Piloto (30 dias):** medir taxa de retirada, tempo médio até a venda e recompra.
-- **Fase 3 – Relatórios e alertas:** métricas por loja, Web Push e e-mail.
+- **Fase 3 – Relatórios e alertas:** métricas por loja, Web Push e e-mail; avaliar o desconto progressivo com os lojistas.
 - **Fase 4 – Doação:** parcerias com instituições, relatório de impacto.
 - **Fase 5 – Monetização:** assinatura para estabelecimentos → Pix integrado e comissão.
 - **Fase 6 – WhatsApp:** bot de cadastro quando o volume justificar o custo.

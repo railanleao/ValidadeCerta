@@ -130,21 +130,6 @@ else if (IsNew || product is not null)
                 </div>
             </fieldset>
 
-            <fieldset class="form-section">
-                <legend>Desconto progressivo</legend>
-
-                <label class="check">
-                    <InputCheckbox @bind-Value="Input.ProgressiveDiscountEnabled" />
-                    <span>Baixar o preço automaticamente conforme a validade se aproxima (3 dias: 20%, 2 dias: 35%, último dia: 50% sobre o preço original)</span>
-                </label>
-
-                <div class="field">
-                    <label for="minimum">Preço mínimo (R$)</label>
-                    <InputText id="minimum" @bind-Value="Input.MinimumPrice" class="input tabular" inputmode="decimal" placeholder="5,00" aria-describedby="minimum-hint" />
-                    <span id="minimum-hint" class="muted">Obrigatório com o desconto progressivo ligado. O preço nunca fica abaixo dele.</span>
-                </div>
-            </fieldset>
-
             <label class="check">
                 <InputCheckbox @bind-Value="Input.Declaration" />
                 <span>Declaro que o produto está próprio para consumo e armazenado corretamente.</span>
@@ -272,10 +257,6 @@ else if (IsNew || product is not null)
         [Range(1, 10_000, ErrorMessage = "A quantidade deve ser de pelo menos 1.")]
         public int Quantity { get; set; } = 1;
 
-        public bool ProgressiveDiscountEnabled { get; set; }
-
-        public string? MinimumPrice { get; set; }
-
         [Range(typeof(bool), "true", "true", ErrorMessage = "Confirme que o produto está próprio para consumo.")]
         public bool Declaration { get; set; }
 
@@ -290,18 +271,6 @@ else if (IsNew || product is not null)
                 return false;
             }
 
-            decimal? minimum = null;
-            if (!string.IsNullOrWhiteSpace(MinimumPrice))
-            {
-                if (!Formatting.TryParseDecimal(MinimumPrice, out var parsedMinimum))
-                {
-                    error = "Informe o preço mínimo no formato 9,90.";
-                    return false;
-                }
-
-                minimum = parsedMinimum;
-            }
-
             decimal? weight = null;
             if (!string.IsNullOrWhiteSpace(EstimatedWeightKg))
             {
@@ -314,7 +283,7 @@ else if (IsNew || product is not null)
                 weight = parsedWeight;
             }
 
-            data = new ProductData(Name, Category, Unit, original, offer, minimum, ProgressiveDiscountEnabled,
+            data = new ProductData(Name, Category, Unit, original, offer, null, false,
                 ExpirationDate, Quantity, StorageCondition, weight);
             return true;
         }
@@ -330,8 +299,6 @@ else if (IsNew || product is not null)
             OfferPrice = Formatting.DecimalInput(product.CurrentPrice),
             ExpirationDate = product.ExpirationDate,
             Quantity = product.Quantity,
-            ProgressiveDiscountEnabled = product.ProgressiveDiscountEnabled,
-            MinimumPrice = Formatting.DecimalInput(product.MinimumPrice),
             Declaration = true,
         };
     }
