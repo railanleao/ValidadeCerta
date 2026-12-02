@@ -1,0 +1,69 @@
+@page "/sobre"
+@using Microsoft.Extensions.Options
+@using ValidadeCerta.Web.Showcase
+@using ValidadeCerta.Web.Stores
+@inject IOptions<LegalOptions> LegalOptions
+
+<SeoHead Title="Sobre · Validade Certa"
+         Description="Conheça a proposta do Validade Certa: conectar comércios de Parauapebas a quem quer economizar, reduzindo o desperdício de alimentos."
+         CanonicalPath="/sobre" />
+
+<article class="prose">
+    <h1>Sobre o Validade Certa</h1>
+    <p class="lead">
+        Todos os dias, produtos em perfeito estado vão para o lixo só porque a data de validade está chegando.
+        O Validade Certa nasceu para mudar isso, começando por Parauapebas.
+    </p>
+
+    <h2>Nossa intenção</h2>
+    <p>
+        Queremos aproximar os comércios do bairro de quem quer economizar. O mercadinho, a padaria ou o hortifrúti anuncia o que
+        está perto da validade com desconto, e você encontra essas ofertas perto de casa, retira e paga direto na loja.
+    </p>
+    <ul>
+        <li><strong>Quem compra</strong> leva produtos bons por um preço menor.</li>
+        <li><strong>Quem vende</strong> recupera parte do valor em vez de perder o produto.</li>
+        <li><strong>A cidade</strong> desperdiça menos comida.</li>
+    </ul>
+
+    <h2>Como trabalhamos</h2>
+    <ul>
+        <li>Não vendemos produtos nem intermediamos pagamentos: a compra acontece direto entre você e a loja.</li>
+        <li>Cada loja passa por aprovação antes de aparecer na vitrine.</li>
+        <li>Só é permitido anunciar produtos dentro da validade e próprios para consumo.</li>
+        <li>Não usamos cookies de publicidade e não vendemos dados. Veja a <a href="privacidade">Política de privacidade</a>.</li>
+    </ul>
+    <p>Quer entender o passo a passo? Veja <a href="como-funciona">Como funciona</a>. Tem um comércio? Veja <a href="para-comerciantes">Para comerciantes</a>.</p>
+
+    <h2>Fale com a gente</h2>
+    <p>Dúvidas, sugestões ou problemas com algum anúncio? Entre em contato:</p>
+    <ul class="contact-list">
+        @if (!string.IsNullOrWhiteSpace(Legal.ContactEmail))
+        {
+            <li>
+                <Icon Name="mail" />
+                <span>E-mail: <a href="mailto:@Legal.ContactEmail">@Legal.ContactEmail</a></span>
+            </li>
+        }
+        @if (Legal.ContactPhoneDigits is { } phone)
+        {
+            <li>
+                <Icon Name="phone" />
+                <span>
+                    Celular e WhatsApp: <a href="@($"tel:+55{phone}")">@StoreService.FormatPhone(phone)</a>
+                    · <a href="@OfferLinks.WhatsApp(phone, "Olá! Vim pelo site Validade Certa.")" target="_blank" rel="noopener">Abrir no WhatsApp</a>
+                </span>
+            </li>
+        }
+        <li>
+            <Icon Name="map-pin" />
+            <span>Parauapebas – PA</span>
+        </li>
+    </ul>
+
+    <p class="meta">O Validade Certa é operado por @Legal.ControllerDescription.</p>
+</article>
+
+@code {
+    private LegalOptions Legal => LegalOptions.Value;
+}

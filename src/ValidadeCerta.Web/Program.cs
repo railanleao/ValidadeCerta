@@ -27,6 +27,7 @@ builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Le
 
 builder.Services.AddWebIdentity(builder.Configuration);
 builder.Services.AddSingleton<BusinessClock>();
+builder.Services.Configure<LegalOptions>(builder.Configuration.GetSection("Legal"));
 builder.Services.AddScoped<StoreService>();
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<ShowcaseService>();
