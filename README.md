@@ -501,6 +501,7 @@ Qualquer provedor S3 compatível serve. Crie um bucket com **leitura pública** 
 | `Admin__Email` / `Admin__Password` | Admin inicial (mín. 8 caracteres, com letras e números) |
 | `Authentication__Google__ClientId` / `ClientSecret` | credenciais OAuth do Google (opcional) |
 | `Storage__S3__ServiceUrl`, `Bucket`, `AccessKeyId`, `SecretAccessKey`, `PublicBaseUrl` | dados do bucket (passo 2) |
+| `Legal__ControllerName` / `Legal__ControllerDocument` / `Legal__ContactEmail` / `Legal__ContactPhone` | razão social, CNPJ, e-mail e celular de contato exibidos em Sobre, nos Termos e na Política de privacidade |
 
 3. Depois do primeiro deploy, confira `https://<serviço>.onrender.com/health` (deve responder `Healthy`) e `/health/db` (testa a conexão com o banco).
 

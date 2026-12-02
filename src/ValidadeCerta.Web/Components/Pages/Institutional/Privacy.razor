@@ -1,0 +1,134 @@
+@page "/privacidade"
+@using Microsoft.Extensions.Options
+@inject IOptions<LegalOptions> LegalOptions
+
+<SeoHead Title="Política de privacidade · Validade Certa"
+         Description="Como o Validade Certa coleta, usa e protege dados pessoais, conforme a LGPD."
+         CanonicalPath="/privacidade" />
+
+<article class="prose">
+    <h1>Política de privacidade</h1>
+    <p class="meta">Versão @AccountService.TermsVersion · Vigente desde @Legal.EffectiveDate</p>
+
+    <p>
+        Esta política explica quais dados pessoais o Validade Certa trata, para quê, com quem compartilha e quais são os seus direitos,
+        conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018, LGPD).
+    </p>
+
+    <h2>1. Quem é o responsável pelos dados</h2>
+    <p>
+        O controlador dos dados é <strong>@Legal.ControllerDescription</strong>.
+        @if (!string.IsNullOrWhiteSpace(Legal.ContactEmail))
+        {
+            <span>Para qualquer assunto sobre privacidade, fale com o encarregado pelo e-mail <a href="mailto:@Legal.ContactEmail">@Legal.ContactEmail</a>.</span>
+        }
+    </p>
+
+    <h2>2. Dados que tratamos</h2>
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr><th scope="col">Dado</th><th scope="col">Para quê</th><th scope="col">Base legal (LGPD, art. 7º)</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>Nome, e-mail e senha (guardada de forma criptografada, sem possibilidade de leitura)</td><td>Criar e manter sua conta</td><td>Execução de contrato (V)</td></tr>
+                <tr><td>Identificador, nome e e-mail da conta Google, se você entrar com o Google</td><td>Autenticação</td><td>Execução de contrato (V)</td></tr>
+                <tr><td>Versão e data do aceite dos termos</td><td>Comprovar o aceite</td><td>Exercício regular de direitos (VI)</td></tr>
+                <tr><td>Dados da loja: nome, tipo, endereço, localização no mapa, WhatsApp e horário</td><td>Exibir a loja e as ofertas na vitrine</td><td>Execução de contrato (V)</td></tr>
+                <tr><td>CNPJ ou CPF do responsável pela loja</td><td>Verificar o estabelecimento na aprovação</td><td>Legítimo interesse (IX)</td></tr>
+                <tr><td>Fotos dos produtos anunciados</td><td>Exibir os anúncios</td><td>Execução de contrato (V)</td></tr>
+                <tr><td>Localização aproximada de quem busca ofertas</td><td>Calcular a distância até as lojas</td><td>Consentimento (I), dado pela permissão do navegador</td></tr>
+                <tr><td>Dados técnicos de acesso (endereço IP, navegador, data e hora)</td><td>Segurança e funcionamento do serviço</td><td>Legítimo interesse (IX) e obrigação legal (II)</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h3>Sobre a sua localização</h3>
+    <p>
+        Ao usar "Usar minha localização", a posição é arredondada para cerca de 100 metros e guardada <strong>somente no seu navegador</strong>,
+        num cookie que expira em 24 horas. Ela é enviada a cada busca apenas para calcular distâncias e <strong>não é armazenada nos nossos
+        servidores</strong>. Você pode, a qualquer momento, escolher um bairro em vez da localização.
+    </p>
+
+    <h2>3. O que fica visível para outras pessoas</h2>
+    <ul>
+        <li>Os dados da loja e os anúncios ficam públicos na vitrine, <strong>exceto o CNPJ ou CPF</strong>, que só a equipe da plataforma vê.</li>
+        <li>Dados de consumidores não são exibidos publicamente. Quando houver reservas, a loja verá apenas o primeiro nome e o código da reserva, nunca e-mail ou telefone.</li>
+    </ul>
+
+    <h2>4. Cookies</h2>
+    <p>Usamos apenas cookies necessários ao funcionamento. <strong>Não usamos cookies de publicidade nem de rastreamento.</strong></p>
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr><th scope="col">Cookie</th><th scope="col">Função</th><th scope="col">Duração</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>Sessão de login</td><td>Manter você conectado</td><td>Até sair, ou mais se marcar "Manter conectado"</td></tr>
+                <tr><td>Proteção de formulários (antiforgery)</td><td>Impedir envios forjados por outros sites</td><td>Sessão do navegador</td></tr>
+                <tr><td>Login externo</td><td>Concluir o login com o Google</td><td>Alguns minutos</td></tr>
+                <tr><td><code>vc_loc</code></td><td>Lembrar sua localização aproximada</td><td>24 horas</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>5. Com quem compartilhamos</h2>
+    <p>Não vendemos dados pessoais. Para funcionar, o serviço usa os seguintes fornecedores:</p>
+    <ul>
+        <li><strong>Render</strong>: hospedagem da aplicação.</li>
+        <li><strong>Neon</strong>: banco de dados.</li>
+        <li><strong>Cloudflare</strong>: armazenamento das fotos dos produtos.</li>
+        <li><strong>Google</strong>: login, somente se você escolher entrar com o Google.</li>
+        <li><strong>OpenStreetMap</strong> e <strong>unpkg</strong>: ao abrir uma página com mapa, seu navegador baixa as imagens do mapa e a biblioteca do mapa diretamente desses serviços, que recebem o seu endereço IP.</li>
+    </ul>
+    <p>
+        Alguns desses fornecedores mantêm servidores fora do Brasil, principalmente nos Estados Unidos. A transferência internacional
+        ocorre para a execução do serviço, com fornecedores que adotam medidas de segurança compatíveis com a LGPD (art. 33).
+    </p>
+
+    <h2>6. Por quanto tempo guardamos</h2>
+    <ul>
+        <li>Os dados da conta são mantidos enquanto ela estiver ativa.</li>
+        <li>Após a exclusão da conta, os dados pessoais são apagados. O histórico de vendas e reservas pode ser mantido de forma <strong>anonimizada</strong>, sem identificar você, para estatísticas.</li>
+        <li>Alguns dados podem ser mantidos pelo prazo exigido em lei, como os registros de acesso previstos no Marco Civil da Internet.</li>
+    </ul>
+
+    <h2>7. Seus direitos</h2>
+    <p>Conforme o art. 18 da LGPD, você pode, a qualquer momento:</p>
+    <ul>
+        <li>confirmar se tratamos seus dados e acessá-los;</li>
+        <li>corrigir dados incompletos, inexatos ou desatualizados;</li>
+        <li>pedir a anonimização, o bloqueio ou a eliminação de dados desnecessários;</li>
+        <li>pedir a portabilidade dos dados;</li>
+        <li>saber com quem compartilhamos seus dados;</li>
+        <li>revogar o consentimento e excluir sua conta.</li>
+    </ul>
+    <p>
+        @if (string.IsNullOrWhiteSpace(Legal.ContactEmail))
+        {
+            <span>Para exercer seus direitos, entre em contato com @Legal.ControllerName.</span>
+        }
+        else
+        {
+            <span>Para exercer seus direitos, escreva para <a href="mailto:@Legal.ContactEmail">@Legal.ContactEmail</a>.</span>
+        }
+        Responderemos no prazo previsto na LGPD. Você também pode apresentar reclamação à Autoridade Nacional de Proteção de Dados (ANPD).
+    </p>
+
+    <h2>8. Segurança</h2>
+    <p>
+        Usamos conexão criptografada (HTTPS), senhas guardadas com criptografia irreversível, cookies protegidos e acesso restrito aos
+        dados. Nenhum sistema é totalmente imune a falhas; se houver um incidente que possa trazer risco a você, comunicaremos os
+        afetados e a ANPD.
+    </p>
+
+    <h2>9. Menores de idade</h2>
+    <p>O serviço é destinado a maiores de 18 anos. Não coletamos intencionalmente dados de crianças e adolescentes.</p>
+
+    <h2>10. Alterações</h2>
+    <p>Esta política pode ser atualizada. A versão e a data de vigência ficam no topo desta página, e mudanças relevantes serão comunicadas.</p>
+</article>
+
+@code {
+    private LegalOptions Legal => LegalOptions.Value;
+}
