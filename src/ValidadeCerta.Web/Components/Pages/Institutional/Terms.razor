@@ -1,0 +1,106 @@
+@page "/termos"
+@using Microsoft.Extensions.Options
+@inject IOptions<LegalOptions> LegalOptions
+
+<SeoHead Title="Termos de uso · Validade Certa"
+         Description="Regras de uso da plataforma Validade Certa para consumidores e estabelecimentos."
+         CanonicalPath="/termos" />
+
+<article class="prose">
+    <h1>Termos de uso</h1>
+    <p class="meta">Versão @AccountService.TermsVersion · Vigente desde @Legal.EffectiveDate</p>
+
+    <p>
+        Estes termos regulam o uso do Validade Certa por consumidores e estabelecimentos. Ao criar uma conta, você declara que leu e
+        aceita estes termos e a <a href="privacidade">Política de privacidade</a>. A versão aceita e a data do aceite ficam registradas.
+    </p>
+
+    <h2>1. O que é o Validade Certa</h2>
+    <p>
+        O Validade Certa é uma plataforma operada por <strong>@Legal.ControllerDescription</strong>, que divulga ofertas de produtos
+        próximos da data de validade, anunciados por estabelecimentos comerciais. <strong>A plataforma não vende os produtos</strong>: a venda, a entrega e o pagamento acontecem diretamente entre o
+        consumidor e o estabelecimento, na loja. A plataforma não intermedeia pagamentos.
+    </p>
+
+    <h2>2. Conta de usuário</h2>
+    <ul>
+        <li>Para criar uma conta é preciso ter 18 anos ou mais e informar dados verdadeiros.</li>
+        <li>A conta é pessoal. Você é responsável por manter sua senha em sigilo e pelas ações feitas com ela.</li>
+        <li>Um mesmo usuário pode ser consumidor e lojista. Cada conta de lojista gerencia um estabelecimento.</li>
+    </ul>
+
+    <h2>3. Regras para estabelecimentos</h2>
+    <ul>
+        <li>Todo estabelecimento passa por aprovação antes de aparecer na vitrine. A plataforma pode recusar o cadastro, informando o motivo.</li>
+        <li>
+            Ao anunciar, o estabelecimento <strong>declara que o produto está próprio para consumo e armazenado corretamente</strong>.
+            A responsabilidade sanitária, pela qualidade e pela conservação dos produtos é exclusivamente do estabelecimento.
+        </li>
+        <li>É proibido anunciar produtos vencidos (Código de Defesa do Consumidor, art. 18, § 6º, I).</li>
+        <li>
+            Também não é permitido anunciar medicamentos, bebidas alcoólicas, produtos com embalagem violada, itens em recall ou
+            impróprios para consumo.
+        </li>
+        <li>A foto do anúncio deve ser do produto real que será entregue, e não uma imagem ilustrativa.</li>
+        <li>
+            O estabelecimento deve <strong>honrar o preço anunciado</strong>, pois a oferta vincula o fornecedor (CDC, art. 30), e não pode
+            condicionar a venda à compra de outros produtos (venda casada, CDC, art. 39, I).
+        </li>
+        <li>O estabelecimento deve manter as informações do anúncio atualizadas, inclusive a quantidade disponível e a validade.</li>
+    </ul>
+
+    <h2>4. Regras para consumidores</h2>
+    <ul>
+        <li>Confira o produto no momento da compra. Dúvidas sobre o produto devem ser resolvidas diretamente com o estabelecimento.</li>
+        <li>
+            Quando a reserva pelo site estiver disponível, ela terá prazo de retirada. Reservas não retiradas sem cancelamento poderão
+            gerar restrições temporárias para novas reservas, conforme as regras exibidas no momento da reserva.
+        </li>
+        <li>Não use a plataforma para fins ilícitos, para enviar conteúdo ofensivo ou para prejudicar outros usuários.</li>
+    </ul>
+
+    <h2>5. Moderação</h2>
+    <p>
+        A equipe da plataforma pode recusar ou suspender estabelecimentos, pausar ou remover anúncios e suspender contas que
+        descumpram estes termos ou a lei. Essas ações são registradas com o motivo, e o usuário afetado é informado.
+    </p>
+
+    <h2>6. Responsabilidades e limitações</h2>
+    <ul>
+        <li>As informações dos anúncios são de responsabilidade dos estabelecimentos que os publicam.</li>
+        <li>A plataforma não garante a disponibilidade dos produtos anunciados nem a disponibilidade contínua do serviço, que pode ficar indisponível para manutenção ou por falhas técnicas.</li>
+        <li>Nada nestes termos limita os direitos do consumidor previstos no Código de Defesa do Consumidor.</li>
+    </ul>
+
+    <h2>7. Privacidade</h2>
+    <p>O tratamento de dados pessoais segue a <a href="privacidade">Política de privacidade</a> e a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).</p>
+
+    <h2>8. Alterações destes termos</h2>
+    <p>
+        Estes termos podem ser atualizados. A versão e a data de vigência ficam no topo desta página. Mudanças relevantes serão
+        comunicadas, e poderá ser solicitado um novo aceite.
+    </p>
+
+    <h2>9. Lei aplicável e foro</h2>
+    <p>
+        Estes termos seguem a legislação brasileira. Fica eleito o foro da comarca de @Legal.Forum, sem prejuízo do direito do
+        consumidor de propor ação no foro do seu domicílio.
+    </p>
+
+    <h2>10. Contato</h2>
+    <p>
+        @if (string.IsNullOrWhiteSpace(Legal.ContactEmail))
+        {
+            <span>Dúvidas sobre estes termos podem ser enviadas à equipe de @Legal.ControllerName.</span>
+        }
+        else
+        {
+            <span>Dúvidas sobre estes termos: <a href="mailto:@Legal.ContactEmail">@Legal.ContactEmail</a>.</span>
+        }
+        Outros canais de contato estão na página <a href="sobre">Sobre</a>.
+    </p>
+</article>
+
+@code {
+    private LegalOptions Legal => LegalOptions.Value;
+}

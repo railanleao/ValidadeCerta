@@ -35,3 +35,11 @@ services:
         sync: false
       - key: Storage__S3__PublicBaseUrl
         sync: false
+      - key: Legal__ControllerName
+        sync: false
+      - key: Legal__ControllerDocument
+        sync: false
+      - key: Legal__ContactEmail
+        sync: false
+      - key: Legal__ContactPhone
+        sync: false

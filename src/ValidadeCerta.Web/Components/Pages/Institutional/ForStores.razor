@@ -1,0 +1,56 @@
+@page "/para-comerciantes"
+@using ValidadeCerta.Infrastructure.Identity
+
+<SeoHead Title="Para comerciantes: venda produtos perto da validade · Validade Certa"
+         Description="Anuncie produtos perto da validade, recupere parte do valor e atraia clientes novos para sua loja em Parauapebas. Cadastro gratuito."
+         CanonicalPath="/para-comerciantes" />
+
+<article class="prose">
+    <h1>Venda o que ia para o lixo</h1>
+    <p class="lead">
+        Anuncie produtos perto da validade com desconto e atraia clientes do seu bairro. O cadastro é gratuito durante o período piloto.
+    </p>
+
+    <div class="cta">
+        <AuthorizeView Roles="@Roles.StoreOwner">
+            <Authorized>
+                <Button Href="painel" Icon="store">Ir para o painel da loja</Button>
+            </Authorized>
+            <NotAuthorized>
+                <Button Href="criar-conta?perfil=lojista" Icon="store">Cadastrar minha loja</Button>
+                <Button Href="entrar?ReturnUrl=%2Fpainel" Variant="ButtonVariant.Secondary">Já tenho conta</Button>
+            </NotAuthorized>
+        </AuthorizeView>
+    </div>
+
+    <h2>Por que anunciar</h2>
+    <ul>
+        <li><strong>Recupere parte do valor</strong> de produtos que seriam descartados.</li>
+        <li><strong>Atraia clientes novos</strong> que procuram economia perto de casa.</li>
+        <li><strong>Gaste pouco tempo:</strong> um anúncio leva poucos minutos pelo celular.</li>
+        <li><strong>Sem intermediação de pagamento:</strong> o cliente paga direto no seu balcão.</li>
+    </ul>
+
+    <h2>Como começar</h2>
+    <ol>
+        <li><strong>Crie sua conta</strong> marcando a opção "Tenho um comércio".</li>
+        <li><strong>Cadastre a loja:</strong> nome, tipo, CNPJ ou CPF do responsável, WhatsApp, horário e a localização no mapa.</li>
+        <li><strong>Aguarde a aprovação.</strong> A equipe confere os dados antes de a loja aparecer na vitrine. Enquanto isso, você já pode cadastrar produtos.</li>
+        <li><strong>Anuncie:</strong> foto do produto real, preço original, preço com desconto (pelo menos 10% menor), validade e quantidade.</li>
+    </ol>
+
+    <h2>Desconto progressivo</h2>
+    <p>
+        Se quiser, o preço pode baixar sozinho conforme a validade se aproxima: 20% com 3 dias, 35% com 2 dias e 50% na véspera e no dia
+        da validade, sempre sobre o preço original e nunca abaixo do preço mínimo que você definir.
+    </p>
+
+    <h2>O que não pode ser anunciado</h2>
+    <ul>
+        <li>Produtos vencidos ou impróprios para consumo.</li>
+        <li>Medicamentos e bebidas alcoólicas.</li>
+        <li>Produtos com embalagem violada ou em recall.</li>
+        <li>Fotos ilustrativas: a foto deve ser do produto que será entregue.</li>
+    </ul>
+    <p>Leia as regras completas nos <a href="termos">Termos de uso</a>.</p>
+</article>

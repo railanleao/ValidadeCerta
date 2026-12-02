@@ -1,0 +1,22 @@
+.contact-list {
+    list-style: none;
+    padding-left: 0;
+}
+
+.contact-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+}
+
+.contact-list ::deep .icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--color-primary);
+}
+
+.contact-list span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}

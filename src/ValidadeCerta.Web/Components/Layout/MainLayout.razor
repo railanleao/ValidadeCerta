@@ -1,4 +1,4 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 
 <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 
@@ -29,6 +29,21 @@
 <main id="conteudo" class="content" tabindex="-1">
     @Body
 </main>
+
+<footer class="site-footer">
+    <div class="site-footer-inner">
+        <nav aria-label="Institucional">
+            <ul class="footer-links">
+                <li><a href="sobre">Sobre</a></li>
+                <li><a href="como-funciona">Como funciona</a></li>
+                <li><a href="para-comerciantes">Para comerciantes</a></li>
+                <li><a href="termos">Termos de uso</a></li>
+                <li><a href="privacidade">Privacidade</a></li>
+            </ul>
+        </nav>
+        <p class="footer-note">© @DateTime.UtcNow.Year Validade Certa · Feito em Parauapebas – PA</p>
+    </div>
+</footer>
 
 <div id="blazor-error-ui" data-nosnippet>
     Ocorreu um erro inesperado.
