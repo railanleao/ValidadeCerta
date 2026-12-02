@@ -246,6 +246,55 @@ namespace ValidadeCerta.Infrastructure.Persistence.Migrations
                     b.ToTable("consumers", (string)null);
                 });
 
+            modelBuilder.Entity("ValidadeCerta.Domain.Entities.CounterSale", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal?>("EstimatedWeightKg")
+                        .HasPrecision(10, 3)
+                        .HasColumnType("numeric(10,3)")
+                        .HasColumnName("estimated_weight_kg");
+
+                    b.Property<decimal>("OriginalUnitPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("original_unit_price");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<DateTimeOffset>("SoldAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sold_at");
+
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("store_id");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("unit_price");
+
+                    b.HasKey("Id")
+                        .HasName("pk_counter_sales");
+
+                    b.HasIndex("ProductId", "SoldAt")
+                        .HasDatabaseName("ix_counter_sales_product_id_sold_at");
+
+                    b.HasIndex("StoreId", "SoldAt")
+                        .HasDatabaseName("ix_counter_sales_store_id_sold_at");
+
+                    b.ToTable("counter_sales", (string)null);
+                });
+
             modelBuilder.Entity("ValidadeCerta.Domain.Entities.Donation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -389,6 +438,10 @@ namespace ValidadeCerta.Infrastructure.Persistence.Migrations
                     b.Property<int>("ReservedQuantity")
                         .HasColumnType("integer")
                         .HasColumnName("reserved_quantity");
+
+                    b.Property<int>("SoldAtCounterQuantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("sold_at_counter_quantity");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -768,6 +821,23 @@ namespace ValidadeCerta.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_tokens_users_user_id");
+                });
+
+            modelBuilder.Entity("ValidadeCerta.Domain.Entities.CounterSale", b =>
+                {
+                    b.HasOne("ValidadeCerta.Domain.Entities.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_counter_sales_products_product_id");
+
+                    b.HasOne("ValidadeCerta.Domain.Entities.Store", null)
+                        .WithMany()
+                        .HasForeignKey("StoreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_counter_sales_stores_store_id");
                 });
 
             modelBuilder.Entity("ValidadeCerta.Domain.Entities.Donation", b =>

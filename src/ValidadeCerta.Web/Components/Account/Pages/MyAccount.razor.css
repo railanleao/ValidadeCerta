@@ -12,3 +12,22 @@
     flex-wrap: wrap;
     gap: var(--space-2);
 }
+
+.email-notice {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border-radius: var(--radius-card);
+    background: var(--expiry-attention-bg);
+}
+
+.email-notice p {
+    margin: 0;
+}
+
+.email-notice-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}

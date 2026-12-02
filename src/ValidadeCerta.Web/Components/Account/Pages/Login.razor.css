@@ -2,3 +2,8 @@
     margin: var(--space-6) 0 0;
     text-align: center;
 }
+
+.forgot-link {
+    align-self: flex-end;
+    font-size: var(--text-sm);
+}

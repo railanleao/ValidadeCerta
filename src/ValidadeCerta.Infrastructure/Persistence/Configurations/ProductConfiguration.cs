@@ -35,6 +35,7 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.HasIndex(p => new { p.Status, p.ExpirationDate });
 
         builder.Ignore(p => p.AvailableQuantity);
+        builder.Ignore(p => p.SoldQuantity);
         builder.Ignore(p => p.DisplayedDiscountPercent);
     }
 }

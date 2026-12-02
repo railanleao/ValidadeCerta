@@ -137,6 +137,33 @@ public sealed class ProductService(
         await db.SaveChangesAsync();
     }
 
+    public async Task<CounterSale> RegisterCounterSaleAsync(Guid ownerId, Guid productId, int quantity)
+    {
+        var product = await FindOwnedAsync(ownerId, productId);
+        var sale = CounterSale.Register(product, quantity, clock.UtcNow, clock.Today);
+        db.CounterSales.Add(sale);
+
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new DomainException("O estoque deste produto mudou enquanto você registrava a venda. Confira o disponível e tente de novo.");
+        }
+
+        return sale;
+    }
+
+    public async Task<List<CounterSale>> ListCounterSalesAsync(Guid ownerId, Guid productId)
+    {
+        var storeId = await StoreIdAsync(ownerId);
+        return await db.CounterSales.AsNoTracking()
+            .Where(s => s.ProductId == productId && s.StoreId == storeId)
+            .OrderByDescending(s => s.SoldAt)
+            .ToListAsync();
+    }
+
     private static void ApplyProgressiveDiscount(Product product, ProductData data)
     {
         if (!data.ProgressiveDiscountEnabled)

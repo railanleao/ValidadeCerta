@@ -14,6 +14,17 @@ public sealed class IdentityRedirectManager(NavigationManager navigationManager)
         MaxAge = TimeSpan.FromSeconds(5),
     };
 
+    public static string LocalPath(string? uri)
+    {
+        if (string.IsNullOrWhiteSpace(uri) || !Uri.IsWellFormedUriString(uri, UriKind.Relative))
+            return string.Empty;
+
+        var path = uri.Trim();
+        return path.StartsWith("//", StringComparison.Ordinal) || path.StartsWith("/\\", StringComparison.Ordinal) || path.Contains('\\')
+            ? string.Empty
+            : path.TrimStart('/');
+    }
+
     public void RedirectTo(string? uri)
     {
         uri ??= string.Empty;

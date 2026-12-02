@@ -1,7 +1,8 @@
 @page "/conta"
 @attribute [Authorize]
 @using System.Security.Claims
-@using ValidadeCerta.Infrastructure.Identity
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> UserManager
 
 <PageTitle>Minha conta · Validade Certa</PageTitle>
 
@@ -13,6 +14,15 @@
             <Icon Name="user" />
             <span>@context.User.FindFirstValue(ClaimTypes.Email)</span>
         </p>
+
+        @if (user is { EmailConfirmed: false })
+        {
+            <div class="email-notice" role="status">
+                <p class="email-notice-title"><Icon Name="mail" /> <strong>Confirme seu e-mail</strong></p>
+                <p class="muted">Enviamos um link para @user.Email. Sem a confirmação, não é possível reservar ofertas.</p>
+                <ResendConfirmationForm User="user" />
+            </div>
+        }
 
         <div class="account-roles">
             @if (context.User.IsInRole(Roles.Consumer))
@@ -44,3 +54,12 @@
         </form>
     </div>
 </AuthorizeView>
+
+@code {
+    private ApplicationUser? user;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync() => user = await UserManager.GetUserAsync(HttpContext.User);
+}

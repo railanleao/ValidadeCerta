@@ -5,6 +5,8 @@
 @inject AccountService AccountService
 @inject SignInManager<ApplicationUser> SignInManager
 @inject IdentityRedirectManager RedirectManager
+@inject AccountEmailService AccountEmailService
+@inject NavigationManager Navigation
 
 <PageTitle>Criar conta · Validade Certa</PageTitle>
 
@@ -85,8 +87,12 @@
             return;
         }
 
+        var delivery = await AccountEmailService.SendConfirmationAsync(user, Navigation.BaseUri);
         await SignInManager.SignInAsync(user, isPersistent: false);
-        RedirectManager.RedirectTo(Input.IsStoreOwner ? "painel" : ReturnUrl);
+
+        var next = Input.IsStoreOwner ? "painel" : IdentityRedirectManager.LocalPath(ReturnUrl);
+        var failure = delivery == EmailSendResult.Failed ? "&falha=1" : string.Empty;
+        RedirectManager.RedirectTo($"conta/verifique-email?continuar={Uri.EscapeDataString(next)}{failure}");
     }
 
     private sealed class InputModel
