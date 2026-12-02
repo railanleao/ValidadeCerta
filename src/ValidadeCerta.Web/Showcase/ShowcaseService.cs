@@ -109,7 +109,7 @@ public sealed class ShowcaseService(AppDbContext db, BusinessClock clock)
             o.Product.CurrentPrice,
             o.Product.ExpirationDate,
             o.Product.StorageCondition,
-            o.Product.Quantity - o.Product.ReservedQuantity - o.Product.PickedUpQuantity,
+            o.Product.Quantity - o.Product.ReservedQuantity - o.Product.PickedUpQuantity - o.Product.SoldAtCounterQuantity,
             o.Store.Id,
             o.Store.Name,
             o.Distance));

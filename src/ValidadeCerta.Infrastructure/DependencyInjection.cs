@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ValidadeCerta.Application.Email;
 using ValidadeCerta.Application.Images;
+using ValidadeCerta.Infrastructure.Email;
 using ValidadeCerta.Infrastructure.Images;
 using ValidadeCerta.Infrastructure.Persistence;
 
@@ -35,6 +37,13 @@ public static class DependencyInjection
             services.Configure<LocalImageStorageOptions>(configuration.GetSection("Storage:Local"));
             services.AddSingleton<IImageStorage, LocalImageStorage>();
         }
+
+        var emailSection = configuration.GetSection("Email");
+        services.Configure<EmailOptions>(emailSection);
+        if (emailSection.Get<EmailOptions>() is { IsSmtpConfigured: true })
+            services.AddSingleton<IEmailService, SmtpEmailService>();
+        else
+            services.AddSingleton<IEmailService, LogEmailService>();
 
         return services;
     }

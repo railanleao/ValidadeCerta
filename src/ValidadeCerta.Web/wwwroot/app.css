@@ -329,3 +329,8 @@ h1:focus {
 .table-scroll {
     overflow-x: auto;
 }
+
+.auth-links {
+    margin: var(--space-6) 0 0;
+    text-align: center;
+}

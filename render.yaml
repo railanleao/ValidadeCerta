@@ -43,3 +43,15 @@ services:
         sync: false
       - key: Legal__ContactPhone
         sync: false
+      - key: Email__FromAddress
+        sync: false
+      - key: Email__FromName
+        value: Validade Certa
+      - key: Email__Smtp__Host
+        value: smtp.gmail.com
+      - key: Email__Smtp__Port
+        value: "587"
+      - key: Email__Smtp__Username
+        sync: false
+      - key: Email__Smtp__Password
+        sync: false

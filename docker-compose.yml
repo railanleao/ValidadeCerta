@@ -38,6 +38,11 @@ services:
       Admin__Password: ${ADMIN_PASSWORD:-}
       Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
       Authentication__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+      Email__FromAddress: ${EMAIL_FROM_ADDRESS:-}
+      Email__Smtp__Host: ${EMAIL_SMTP_HOST:-}
+      Email__Smtp__Port: ${EMAIL_SMTP_PORT:-587}
+      Email__Smtp__Username: ${EMAIL_SMTP_USERNAME:-}
+      Email__Smtp__Password: ${EMAIL_SMTP_PASSWORD:-}
       DOTNET_USE_POLLING_FILE_WATCHER: "true"
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
     ports:

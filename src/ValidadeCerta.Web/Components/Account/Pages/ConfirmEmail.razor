@@ -1,0 +1,35 @@
+@page "/conta/confirmar-email"
+@inject AccountEmailService AccountEmailService
+
+<PageTitle>Confirmação de e-mail · Validade Certa</PageTitle>
+
+<div class="auth-card stack">
+    @if (result is EmailConfirmationResult.Confirmed or EmailConfirmationResult.AlreadyConfirmed)
+    {
+        <h1>E-mail confirmado</h1>
+        <p>@(result == EmailConfirmationResult.Confirmed ? "Obrigado! Seu e-mail foi confirmado e você já pode reservar ofertas." : "Este e-mail já estava confirmado.")</p>
+        <Button Href="./" Icon="tag" FullWidth="true">Ver ofertas</Button>
+    }
+    else
+    {
+        <h1>Link inválido ou expirado</h1>
+        <p>Não foi possível confirmar seu e-mail com este link. Ele pode ter expirado (vale por 24 horas) ou já ter sido substituído por um mais novo.</p>
+        <Button Href="conta/reenviar-confirmacao" Icon="mail" FullWidth="true">Receber um novo link</Button>
+    }
+</div>
+
+@code {
+    private EmailConfirmationResult result = EmailConfirmationResult.Invalid;
+
+    [SupplyParameterFromQuery]
+    private Guid? UserId { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Code { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (UserId is { } userId)
+            result = await AccountEmailService.ConfirmEmailAsync(userId, Code);
+    }
+}

@@ -1,0 +1,63 @@
+@page "/conta/reenviar-confirmacao"
+@using System.ComponentModel.DataAnnotations
+@using System.Security.Claims
+@inject AccountEmailService AccountEmailService
+@inject NavigationManager Navigation
+
+<PageTitle>Reenviar confirmação · Validade Certa</PageTitle>
+
+<div class="auth-card">
+    <h1>Reenviar confirmação</h1>
+    <p class="muted">Informe o e-mail da sua conta para receber um novo link de confirmação.</p>
+
+    @if (resultMessage is not null)
+    {
+        <p class="alert @(result == EmailSendResult.Sent ? "alert-info" : "alert-error")" role="status">@resultMessage</p>
+    }
+
+    <EditForm Model="Input" method="post" OnValidSubmit="SendAsync" FormName="resend" class="form">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="alert alert-error validation-errors" />
+
+        <div class="field">
+            <label for="email">E-mail</label>
+            <InputText id="email" type="email" @bind-Value="Input.Email" class="input" autocomplete="email" aria-required="true" />
+        </div>
+
+        <Button Type="submit" Icon="mail" FullWidth="true">Enviar link</Button>
+    </EditForm>
+
+    <p class="muted auth-links"><a href="entrar">Voltar para entrar</a></p>
+</div>
+
+@code {
+    private EmailSendResult? result;
+    private string? resultMessage;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm]
+    private InputModel Input { get; set; } = default!;
+
+    protected override void OnInitialized()
+        => Input ??= new() { Email = HttpContext.User.FindFirstValue(ClaimTypes.Email) ?? string.Empty };
+
+    private async Task SendAsync()
+    {
+        result = await AccountEmailService.ResendConfirmationAsync(Input.Email, Navigation.BaseUri);
+        resultMessage = result switch
+        {
+            EmailSendResult.Sent => "Se este e-mail tiver uma conta ainda não confirmada, enviamos um novo link. Confira também a caixa de spam.",
+            EmailSendResult.Throttled => "Você pediu um e-mail há pouco. Aguarde um minuto e tente de novo.",
+            _ => "Não conseguimos enviar o e-mail agora. Tente novamente em instantes.",
+        };
+    }
+
+    private sealed class InputModel
+    {
+        [Required(ErrorMessage = "Informe o e-mail.")]
+        [EmailAddress(ErrorMessage = "Informe um e-mail válido.")]
+        public string Email { get; set; } = string.Empty;
+    }
+}
