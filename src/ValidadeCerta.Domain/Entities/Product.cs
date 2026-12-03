@@ -258,6 +258,15 @@ public class Product : Entity
         PickedUpQuantity += quantity;
     }
 
+    public void UndoPickup(int quantity)
+    {
+        if (quantity <= 0 || quantity > PickedUpQuantity)
+            throw new DomainException("Quantidade retirada inválida.");
+
+        PickedUpQuantity -= quantity;
+        ReservedQuantity += quantity;
+    }
+
     internal void RegisterCounterSale(int quantity, DateOnly today)
     {
         if (IsExpired(today) || Status == ProductStatus.Expired)

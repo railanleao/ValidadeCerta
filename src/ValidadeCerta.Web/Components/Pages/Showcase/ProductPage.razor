@@ -1,6 +1,9 @@
 @page "/produto/{Id:guid}/{Slug?}"
+@using ValidadeCerta.Domain.Common
+@using ValidadeCerta.Domain.Entities
 @using ValidadeCerta.Domain.Enums
 @inject ShowcaseService Showcase
+@inject ReservationService Reservations
 @inject NavigationManager Navigation
 
 @if (detail is not null)
@@ -49,9 +52,41 @@
                 <dd class="tabular">@offer.Available @(offer.Available == 1 ? "unidade" : "unidades")</dd>
             </dl>
 
-            <div class="reserve">
-                <Button Disabled="true" Icon="shopping-basket" FullWidth="true">Reservar</Button>
-                <p class="muted">As reservas pelo site chegam em breve. Enquanto isso, fale com a loja pelo WhatsApp.</p>
+            <div class="reserve" id="reservar">
+                <StatusMessage Message="@errorMessage" />
+                @switch (eligibility.Block)
+                {
+                    case ReserveBlock.None:
+                        <form method="post" @formname="reserve" @onsubmit="ReserveAsync" class="reserve-form">
+                            <AntiforgeryToken />
+                            <div class="field">
+                                <label for="reserve-quantity">Quantidade</label>
+                                <input id="reserve-quantity" name="ReserveQuantity" type="number" class="input tabular" min="1" max="@offer.Available" value="1" required />
+                            </div>
+                            <Button Type="submit" Icon="shopping-basket" FullWidth="true">Reservar</Button>
+                        </form>
+                        <p class="muted">A reserva vale por até @StoreService.WindowLabel(store.ReservationWindowMinutes). Na loja, escaneie o QR Code do balcão para confirmar a retirada.</p>
+                        break;
+                    case ReserveBlock.Anonymous:
+                        <Button Href="@LoginHref" Icon="shopping-basket" FullWidth="true">Entrar para reservar</Button>
+                        <p class="muted">É grátis. Reserve pelo site e retire na loja.</p>
+                        break;
+                    case ReserveBlock.EmailNotConfirmed:
+                        <Button Disabled="true" Icon="shopping-basket" FullWidth="true">Reservar</Button>
+                        <p class="muted">Confirme seu e-mail para reservar. <a href="conta">Reenviar o link de confirmação</a>.</p>
+                        break;
+                    case ReserveBlock.Suspended:
+                        <Button Disabled="true" Icon="shopping-basket" FullWidth="true">Reservar</Button>
+                        <p class="muted">Novas reservas estão bloqueadas até @eligibility.SuspendedUntil?.ToString("dd/MM") porque reservas anteriores não foram retiradas.</p>
+                        break;
+                    case ReserveBlock.ActiveLimit:
+                        <Button Disabled="true" Icon="shopping-basket" FullWidth="true">Reservar</Button>
+                        <p class="muted">Você já tem @Reservation.MaxActivePerConsumer reservas ativas. <a href="reservas">Retire ou cancele uma</a> para reservar outra.</p>
+                        break;
+                    default:
+                        <p class="muted">As reservas são feitas por contas de consumidor.</p>
+                        break;
+                }
             </div>
         </div>
     </article>
@@ -85,12 +120,47 @@
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
 
+    [SupplyParameterFromForm(FormName = "reserve")]
+    private int ReserveQuantity { get; set; }
+
+    private ReserveEligibility eligibility = new(ReserveBlock.Anonymous);
+    private string? errorMessage;
+
+    private string LoginHref => $"entrar?ReturnUrl={Uri.EscapeDataString(OfferLinks.Product(Id, detail?.Offer.Name ?? string.Empty))}";
+
     protected override async Task OnParametersSetAsync()
     {
         location = ShopperLocation.Resolve(HttpContext, neighborhoodKey: null);
         detail = await Showcase.GetOfferAsync(Id, location.Point);
 
         if (detail is null)
+        {
             Navigation.NotFound();
+            return;
+        }
+
+        eligibility = await Reservations.GetEligibilityAsync(HttpContext.User);
+    }
+
+    private async Task ReserveAsync()
+    {
+        if (eligibility.Block == ReserveBlock.Anonymous)
+        {
+            Navigation.NavigateTo(LoginHref);
+            return;
+        }
+
+        Reservation reservation;
+        try
+        {
+            reservation = await Reservations.ReserveAsync(HttpContext.User.GetUserId(), Id, ReserveQuantity);
+        }
+        catch (DomainException ex)
+        {
+            errorMessage = ex.Message;
+            return;
+        }
+
+        Navigation.NavigateTo($"{ReservationService.MyReservationsPath}?nova={reservation.Id}");
     }
 }

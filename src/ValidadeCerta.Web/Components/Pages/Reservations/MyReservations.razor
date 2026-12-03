@@ -1,0 +1,157 @@
+@page "/reservas"
+@attribute [Authorize]
+@using ValidadeCerta.Domain.Common
+@using ValidadeCerta.Domain.Entities
+@using ValidadeCerta.Domain.Enums
+@inject ReservationService Reservations
+@inject NavigationManager Navigation
+
+<PageTitle>Minhas reservas · Validade Certa</PageTitle>
+
+<h1>Minhas reservas</h1>
+
+<StatusMessage Message="@errorMessage" />
+
+@if (PickedUpCount is > 0)
+{
+    <p class="alert alert-info" role="status">
+        <Icon Name="badge-check" /> @(PickedUpCount == 1 ? "Retirada confirmada." : $"{PickedUpCount} retiradas confirmadas.") Bom proveito e obrigado por evitar o desperdício!
+    </p>
+}
+else if (PickedUpCount == 0)
+{
+    <p class="alert alert-info" role="status">Não havia reserva ativa para confirmar nesta loja. Confira abaixo a situação das suas reservas.</p>
+}
+@if (Cancelled == "1")
+{
+    <p class="alert alert-info" role="status">Reserva cancelada. O produto voltou para a vitrine.</p>
+}
+
+@if (active.Count == 0)
+{
+    <div class="empty stack">
+        <p class="muted">Você não tem reservas ativas.</p>
+        <Button Href="./" Icon="tag">Ver ofertas</Button>
+    </div>
+}
+else
+{
+    <ul class="reservation-list">
+        @foreach (var item in active)
+        {
+            var reservation = item.Reservation;
+            var isNew = reservation.Id == NewId;
+            <li class="reservation-card @(isNew ? "reservation-new" : null)">
+                @if (isNew)
+                {
+                    <p class="new-label"><Icon Name="check" Size="18" /> Reserva feita!</p>
+                }
+                <div class="reservation-main">
+                    <img src="@item.PhotoUrl" alt="" width="96" height="72" loading="lazy" />
+                    <div class="reservation-info">
+                        <h2 class="reservation-title">@item.ProductName</h2>
+                        <p class="muted tabular">@reservation.Quantity × @Formatting.Currency(reservation.UnitPrice) = <strong>@Formatting.Currency(reservation.TotalPrice)</strong></p>
+                        <p class="muted"><a href="@OfferLinks.Store(item.StoreId, item.StoreName)">@item.StoreName</a> · @item.StoreAddress</p>
+                    </div>
+                </div>
+
+                <p class="deadline tabular"><Icon Name="clock" Size="18" /> Retire até <strong>@DeadlineLabel(reservation.ExpiresAt)</strong></p>
+
+                <div class="how-to">
+                    <p><Icon Name="qr-code" Size="18" /> Na loja, escaneie o QR Code do balcão com a câmera do celular e toque em <strong>Confirmar retirada</strong>.</p>
+                    <p class="muted">Sem internet? Mostre o código no caixa:</p>
+                    <p class="code tabular" aria-label="Código da reserva @reservation.Code.Value">@reservation.Code.Value[..3] @reservation.Code.Value[3..]</p>
+                </div>
+
+                <form method="post" @formname="@($"cancel-{reservation.Id}")" @onsubmit="() => CancelAsync(reservation.Id)">
+                    <AntiforgeryToken />
+                    <Button Type="submit" Variant="ButtonVariant.Text" Icon="x">Cancelar reserva</Button>
+                </form>
+            </li>
+        }
+    </ul>
+}
+
+@if (history.Count > 0)
+{
+    <h2 class="history-heading">Histórico</h2>
+    <ul class="history">
+        @foreach (var item in history)
+        {
+            var reservation = item.Reservation;
+            <li>
+                <div>
+                    <strong>@item.ProductName</strong>
+                    <span class="muted tabular"> · @reservation.Quantity × @Formatting.Currency(reservation.UnitPrice) · @item.StoreName</span>
+                </div>
+                <div class="history-status">
+                    <Badge Variant="@(reservation.Status == ReservationStatus.PickedUp ? BadgeVariant.Success : BadgeVariant.Neutral)">@ReservationService.StatusLabel(reservation.Status)</Badge>
+                    <span class="muted tabular">@HistoryDate(reservation)</span>
+                </div>
+                @if (reservation.CancelledBy == CancellationSource.Store && reservation.CancellationReason is not null)
+                {
+                    <p class="muted">Motivo da loja: @reservation.CancellationReason</p>
+                }
+            </li>
+        }
+    </ul>
+}
+
+<p class="muted rules">
+    Você pode ter até @Reservation.MaxActivePerConsumer reservas ativas. Não vai conseguir ir? Cancele para liberar o produto.
+    Reservas não retiradas e não canceladas contam como não comparecimento: @Consumer.NoShowLimit em 30 dias bloqueiam novas reservas por 7 dias.
+</p>
+
+@code {
+    private List<ConsumerReservation> active = [];
+    private List<ConsumerReservation> history = [];
+    private string? errorMessage;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "nova")]
+    private Guid? NewId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "retirada")]
+    private int? PickedUpCount { get; set; }
+
+    [SupplyParameterFromQuery(Name = "cancelada")]
+    private string? Cancelled { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var all = await Reservations.ListForConsumerAsync(HttpContext.User.GetUserId());
+        active = [.. all.Where(r => r.Reservation.Status == ReservationStatus.Active).OrderBy(r => r.Reservation.ExpiresAt)];
+        history = [.. all.Where(r => r.Reservation.Status != ReservationStatus.Active)];
+    }
+
+    private async Task CancelAsync(Guid reservationId)
+    {
+        try
+        {
+            await Reservations.CancelByConsumerAsync(HttpContext.User.GetUserId(), reservationId);
+        }
+        catch (DomainException ex)
+        {
+            errorMessage = ex.Message;
+            return;
+        }
+
+        Navigation.NavigateTo($"{ReservationService.MyReservationsPath}?cancelada=1");
+    }
+
+    private string DeadlineLabel(DateTimeOffset expiresAt)
+    {
+        var local = BusinessClock.ToLocal(expiresAt);
+        return local.Date == BusinessClock.ToLocal(Reservations.UtcNow).Date
+            ? $"hoje, às {local:HH:mm}"
+            : $"{local:dd/MM} às {local:HH:mm}";
+    }
+
+    private static string HistoryDate(Reservation reservation)
+    {
+        var date = reservation.PickedUpAt ?? reservation.CancelledAt ?? reservation.ExpiredAt ?? reservation.CreatedAt;
+        return BusinessClock.ToLocal(date).ToString("dd/MM 'às' HH:mm");
+    }
+}

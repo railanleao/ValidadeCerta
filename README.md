@@ -74,14 +74,14 @@ Custos que podem se tornar **necessários** mais adiante: domínio próprio (.co
 ### Para o consumidor
 1. Acessa o site (PWA — sem instalar nada) e vê ofertas próximas.
 2. Filtra por categoria, bairro ou distância.
-3. Reserva o produto e recebe um **código + QR Code**.
-4. Retira na loja dentro do prazo e paga no balcão (Pix ou dinheiro).
-5. Confirma a retirada e avalia a loja.
+3. Reserva o produto (conta com e-mail confirmado) e acompanha em **Minhas reservas**.
+4. Na loja, escaneia o **QR Code do balcão** e confirma a retirada; paga no balcão (Pix ou dinheiro).
+5. Sem internet? Mostra o código de 6 dígitos no caixa.
 
 ### Para o estabelecimento
 1. Cadastra a loja (nome, endereço, WhatsApp) e marca a localização no mapa.
 2. Anuncia produtos pelo painel web (foto, preço, unidade, validade).
-3. Valida o código/QR do cliente na retirada.
+3. Imprime o cartaz com o QR Code do balcão; o cliente confirma a retirada sozinho (ou o lojista valida pelo código).
 4. Acompanha relatório: itens vendidos, valor recuperado, clientes novos, kg salvos e doados.
 
 ### Cadastro via WhatsApp (fase futura)
@@ -100,23 +100,27 @@ Bot:   ✅ Publicado! Desconto progressivo está DESLIGADO.
 
 ## 🧾 Reservas e controle de retirada
 
-Sem pagamento no site, o controle da venda é feito pelo **código de reserva**.
+Sem pagamento no site, a venda é registrada quando o consumidor **confirma a retirada pelo QR Code fixo no balcão** da loja. O lojista não precisa dar baixa em cada venda.
 
 ### Fluxo
 
 ```
-Consumidor reserva ──▶ PENDENTE (código 6 dígitos + QR, prazo de retirada)
+Consumidor reserva ──▶ ATIVA (quantidade separada, código de 6 dígitos, prazo de retirada)
         │
-        ├── Lojista valida código/QR no painel ──▶ RETIRADA ✅ (data/hora registradas)
-        ├── Prazo acaba sem validação          ──▶ EXPIRADA (estoque volta à vitrine)
-        └── Consumidor ou lojista cancela      ──▶ CANCELADA
+        ├── Consumidor escaneia o QR do balcão  ──▶ RETIRADA ✅ (data, hora, preço e método)
+        ├── Lojista valida o código no painel  ──▶ RETIRADA ✅ (cliente sem internet)
+        ├── Prazo acaba sem confirmação        ──▶ EXPIRADA (estoque volta à vitrine)
+        └── Consumidor ou lojista cancela      ──▶ CANCELADA (lojista informa o motivo)
 ```
 
 ### Garantias
-- **A validação é a prova da venda:** registra produto, quantidade, preço, loja, consumidor e horário.
-- **Dupla confirmação:** após a validação (ou a expiração), o consumidor recebe "Você retirou? Avalie a loja". Se o consumidor confirma e a loja não validou, a reserva é marcada como **divergente** para análise.
-- **Incentivo para o lojista validar:** o estoque só é baixado com a validação; reservas presas bloqueiam a vitrine e lojas com boa taxa de validação ganham o selo "Loja confiável".
-- **Anti-faltas:** limite de reservas ativas por consumidor e suspensão temporária após faltas repetidas.
+- **O mesmo QR tem duas funções:** quem escaneia sem reserva vê a página da loja; quem tem reserva ativa naquela loja confirma a retirada com um toque.
+- **Sem baixa no GET:** a confirmação é um POST com antiforgery, então prévias de link e pré-carregamento não dão baixa.
+- **Token secreto por loja:** o cartaz usa um token aleatório; "Gerar novo QR" invalida o cartaz anterior.
+- **Concorrência:** produto e reserva usam controle otimista (`xmin`); dois clientes disputando o último item, só um consegue.
+- **Exceções com o lojista:** validar pelo código e desfazer uma retirada confirmada por engano (até 12 h).
+- **Anti-faltas:** até 3 reservas ativas por consumidor; 3 não comparecimentos em 30 dias bloqueiam novas reservas por 7 dias.
+- **Lembrete por e-mail** 30 minutos antes do fim do prazo; reservas vencidas expiram sozinhas (serviço em segundo plano a cada minuto).
 
 ### Métricas por loja (base para negociação)
 - Reservas criadas, retiradas e taxa de retirada
@@ -137,7 +141,7 @@ Consumidor reserva ──▶ PENDENTE (código 6 dígitos + QR, prazo de retirad
 | 2 | Detalhe do produto | ✅ |
 | 3 | Página da loja | ✅ |
 | 4 | Entrar / criar conta | ✅ |
-| 5 | Minhas reservas (código + QR) | ✅ |
+| 5 | Minhas reservas (código e prazo) | ✅ |
 | 6 | Como funciona | ✅ |
 | 7 | Para comerciantes (captação de lojas) | ✅ |
 | 8 | Termos de uso e privacidade (LGPD) | ✅ |
@@ -150,7 +154,7 @@ Consumidor reserva ──▶ PENDENTE (código 6 dígitos + QR, prazo de retirad
 | 11 | Painel — resumo do dia | ✅ |
 | 12 | Produtos (lista) | ✅ |
 | 13 | Novo / editar produto | ✅ |
-| 14 | Reservas + validar código/QR | ✅ |
+| 14 | Reservas de hoje + validar código + cartaz do balcão (QR) | ✅ |
 | 15 | Relatórios | ⏳ |
 | 16 | Configurações (desconto progressivo, prazo de reserva) | ✅ |
 
@@ -168,8 +172,8 @@ Consumidor reserva ──▶ PENDENTE (código 6 dígitos + QR, prazo de retirad
 - [ ] Cadastro e login de estabelecimentos e consumidores
 - [ ] Cadastro de produtos com foto, preço, unidade e validade
 - [ ] Vitrine pública com busca por raio, categoria e bairro
-- [ ] Reserva com código, QR Code e prazo de retirada
-- [ ] Validação da retirada pelo estabelecimento
+- [ ] Reserva com prazo de retirada e confirmação pelo QR Code do balcão
+- [ ] Validação pelo código e desfazer retirada pelo estabelecimento
 - [ ] Remoção automática de produtos vencidos
 - [ ] Desconto progressivo opcional (por produto)
 
@@ -211,7 +215,7 @@ Faixas padrão (configuráveis por loja):
 - O dono pode desligar o progressivo ou editar o preço a qualquer momento.
 
 ### Reservas
-- A reserva expira se não for retirada no prazo (padrão: 2 horas, configurável pela loja).
+- A reserva expira se não for retirada no prazo (padrão: 2 horas, configurável pela loja, limitado ao dia da validade), com 15 minutos de tolerância.
 - A quantidade reservada sai do estoque disponível até expirar, ser cancelada ou retirada.
 
 ### Doação
@@ -504,6 +508,7 @@ Qualquer provedor S3 compatível serve. Crie um bucket com **leitura pública** 
 | `Storage__S3__ServiceUrl`, `Bucket`, `AccessKeyId`, `SecretAccessKey`, `PublicBaseUrl` | dados do bucket (passo 2) |
 | `Legal__ControllerName` / `Legal__ControllerDocument` / `Legal__ContactEmail` / `Legal__ContactPhone` | razão social, CNPJ, e-mail e celular de contato exibidos em Sobre, nos Termos e na Política de privacidade |
 | `Email__FromAddress` / `Email__Smtp__Username` / `Email__Smtp__Password` | remetente e credenciais SMTP dos e-mails de confirmação e de nova senha. No Gmail: o próprio endereço e uma senha de app (Conta Google → Segurança → Senhas de app). `Email__Smtp__Host` e `Email__Smtp__Port` já vêm com `smtp.gmail.com` e `587`; para trocar de provedor (ex.: Brevo), basta mudar essas variáveis |
+| `Site__BaseUrl` (opcional) | endereço público usado nos links dos e-mails de lembrete de reserva. Se não for definido, usa a `RENDER_EXTERNAL_URL` que o Render preenche sozinho; defina só ao usar domínio próprio |
 
 3. Depois do primeiro deploy, confira `https://<serviço>.onrender.com/health` (deve responder `Healthy`) e `/health/db` (testa a conexão com o banco).
 

@@ -1,0 +1,87 @@
+@page "/q/{Token}"
+@using ValidadeCerta.Domain.Entities
+@inject ReservationService Reservations
+@inject NavigationManager Navigation
+
+<PageTitle>Confirmar retirada · Validade Certa</PageTitle>
+
+@if (store is not null && pickable.Count > 0)
+{
+    <div class="checkin stack">
+        <p class="checkin-store"><Icon Name="store" Size="18" /> @store.Name</p>
+        <h1>Confirmar retirada</h1>
+
+        @if (Error is not null)
+        {
+            <p class="alert alert-error" role="alert">Não foi possível confirmar agora. Confira as reservas abaixo e tente de novo.</p>
+        }
+
+        <p>Confira os produtos com o atendente e confirme quando estiver com eles em mãos.</p>
+
+        <ul class="checkin-list">
+            @foreach (var item in pickable)
+            {
+                var reservation = item.Reservation;
+                <li>
+                    <img src="@item.PhotoUrl" alt="" width="72" height="54" />
+                    <div class="checkin-item">
+                        <strong>@item.ProductName</strong>
+                        <span class="muted tabular">@reservation.Quantity × @Formatting.Currency(reservation.UnitPrice) = @Formatting.Currency(reservation.TotalPrice)</span>
+                    </div>
+                    @if (pickable.Count > 1)
+                    {
+                        <form method="post" action="@ConfirmAction">
+                            <AntiforgeryToken />
+                            <input type="hidden" name="reservationId" value="@reservation.Id" />
+                            <Button Type="submit" Variant="ButtonVariant.Text">Só esta</Button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+
+        <p class="checkin-total tabular">Total a pagar na loja: <strong>@Formatting.Currency(pickable.Sum(p => p.Reservation.TotalPrice))</strong></p>
+
+        <form method="post" action="@ConfirmAction">
+            <AntiforgeryToken />
+            <Button Type="submit" Icon="check" FullWidth="true">@(pickable.Count > 1 ? "Confirmar todas as retiradas" : "Confirmar retirada")</Button>
+        </form>
+
+        <p class="muted">O pagamento é feito direto na loja. Depois de confirmar, a reserva fica como retirada no seu histórico.</p>
+    </div>
+}
+
+@code {
+    private Store? store;
+    private List<ConsumerReservation> pickable = [];
+
+    [Parameter]
+    public string Token { get; set; } = string.Empty;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "erro")]
+    private string? Error { get; set; }
+
+    private string ConfirmAction => $"{ReservationService.CheckInPath(Uri.EscapeDataString(Token))}/confirmar";
+
+    protected override async Task OnInitializedAsync()
+    {
+        store = await Reservations.FindStoreByCheckInTokenAsync(Token);
+        if (store is null)
+        {
+            Navigation.NavigateTo("./");
+            return;
+        }
+
+        if (Error is null)
+            await Reservations.RecordScanAsync(store.Id);
+
+        if (HttpContext.User.Identity?.IsAuthenticated == true)
+            pickable = await Reservations.ListPickableAsync(HttpContext.User.GetUserId(), store.Id);
+
+        if (pickable.Count == 0)
+            Navigation.NavigateTo($"{OfferLinks.Store(store.Id, store.Name)}?qr={Uri.EscapeDataString(Token)}");
+    }
+}

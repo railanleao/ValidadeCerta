@@ -1,0 +1,185 @@
+@page "/painel/reservas"
+@attribute [Authorize(Policy = IdentityServiceCollectionExtensions.StoreOwnerPolicy)]
+@using ValidadeCerta.Domain.Common
+@using ValidadeCerta.Domain.Entities
+@inject ReservationService Reservations
+@inject NavigationManager Navigation
+
+<PageTitle>Reservas · Validade Certa</PageTitle>
+
+<p><a href="painel">← Painel da loja</a></p>
+<h1>Reservas de hoje</h1>
+
+@if (day is null)
+{
+    <p class="muted">Cadastre sua loja para receber reservas.</p>
+}
+else
+{
+    <StatusMessage Message="@errorMessage" />
+    @if (SuccessMessage is not null)
+    {
+        <p class="alert alert-info" role="status">@SuccessMessage</p>
+    }
+
+    <p class="muted">O cliente confirma a retirada escaneando o <a href="painel/cartaz">QR Code do balcão</a>. Reservas não retiradas expiram sozinhas no fim do prazo e o produto volta para a vitrine.</p>
+
+    <section class="form-section" aria-labelledby="code-title">
+        <h2 id="code-title" class="section-title">Cliente sem internet?</h2>
+        <form method="post" @formname="validate-code" @onsubmit="ValidateCodeAsync" class="code-form">
+            <AntiforgeryToken />
+            <div class="field">
+                <label for="reservation-code">Código de 6 dígitos</label>
+                <input id="reservation-code" name="Code" class="input tabular" inputmode="numeric" autocomplete="off" pattern="[0-9 ]{6,7}" maxlength="7" required />
+            </div>
+            <Button Type="submit" Icon="check">Confirmar retirada</Button>
+        </form>
+    </section>
+
+    <section aria-labelledby="active-title">
+        <h2 id="active-title" class="list-title">Ativas <span class="count">@day.Active.Count</span></h2>
+        @if (day.Active.Count == 0)
+        {
+            <p class="muted">Nenhuma reserva aguardando retirada.</p>
+        }
+        <ul class="reservation-rows">
+            @foreach (var item in day.Active)
+            {
+                var reservation = item.Reservation;
+                <li>
+                    <div class="row-main">
+                        <strong>@item.ConsumerFirstName</strong>
+                        <span>@reservation.Quantity × @item.ProductName</span>
+                        <span class="muted tabular">@Formatting.Currency(reservation.TotalPrice) · até @Time(reservation.ExpiresAt)</span>
+                    </div>
+                    <details class="cancel">
+                        <summary>Cancelar</summary>
+                        <form method="post" @formname="@($"cancel-{reservation.Id}")" @onsubmit="() => CancelAsync(reservation.Id)" class="cancel-form">
+                            <AntiforgeryToken />
+                            <label for="@($"reason-{reservation.Id}")">Motivo (o cliente recebe por e-mail)</label>
+                            <input id="@($"reason-{reservation.Id}")" name="Reason" class="input" maxlength="500" placeholder="Ex.: produto avariado" required />
+                            <Button Type="submit" Variant="ButtonVariant.Secondary" Icon="x">Cancelar reserva</Button>
+                        </form>
+                    </details>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <section aria-labelledby="picked-title">
+        <h2 id="picked-title" class="list-title">Retiradas <span class="count">@day.PickedUp.Count</span></h2>
+        @if (day.PickedUp.Count == 0)
+        {
+            <p class="muted">Nenhuma retirada hoje.</p>
+        }
+        <ul class="reservation-rows">
+            @foreach (var item in day.PickedUp)
+            {
+                var reservation = item.Reservation;
+                <li>
+                    <div class="row-main">
+                        <strong>@item.ConsumerFirstName</strong>
+                        <span>@reservation.Quantity × @item.ProductName</span>
+                        <span class="muted tabular">@Formatting.Currency(reservation.TotalPrice) · @Time(reservation.PickedUpAt!.Value) · pelo @ReservationService.PickupMethodLabel(reservation.PickupMethod)</span>
+                    </div>
+                    @if (reservation.CanUndoPickup(Reservations.UtcNow))
+                    {
+                        <form method="post" @formname="@($"undo-{reservation.Id}")" @onsubmit="() => UndoAsync(reservation.Id)">
+                            <AntiforgeryToken />
+                            <Button Type="submit" Variant="ButtonVariant.Text" Icon="undo-2">Desfazer</Button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+
+    @if (day.Expired.Count > 0)
+    {
+        <section aria-labelledby="expired-title">
+            <h2 id="expired-title" class="list-title">Expiradas <span class="count">@day.Expired.Count</span></h2>
+            <ul class="reservation-rows">
+                @foreach (var item in day.Expired)
+                {
+                    <li>
+                        <div class="row-main">
+                            <strong>@item.ConsumerFirstName</strong>
+                            <span>@item.Reservation.Quantity × @item.ProductName</span>
+                            <span class="muted tabular">venceu às @Time(item.Reservation.ExpiresAt)</span>
+                        </div>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    @if (day.Cancelled.Count > 0)
+    {
+        <section aria-labelledby="cancelled-title">
+            <h2 id="cancelled-title" class="list-title">Canceladas <span class="count">@day.Cancelled.Count</span></h2>
+            <ul class="reservation-rows">
+                @foreach (var item in day.Cancelled)
+                {
+                    <li>
+                        <div class="row-main">
+                            <strong>@item.ConsumerFirstName</strong>
+                            <span>@item.Reservation.Quantity × @item.ProductName</span>
+                            <span class="muted">@(item.Reservation.CancellationReason is { } reason ? $"pela loja: {reason}" : "pelo cliente")</span>
+                        </div>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+}
+
+@code {
+    private StoreReservationsDay? day;
+    private string? errorMessage;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm(FormName = "validate-code")]
+    private string? Code { get; set; }
+
+    [SupplyParameterFromQuery(Name = "ok")]
+    private string? Ok { get; set; }
+
+    private Guid OwnerId => HttpContext.User.GetUserId();
+
+    private string? SuccessMessage => Ok switch
+    {
+        "codigo" => "Retirada confirmada pelo código.",
+        "desfeita" => "Retirada desfeita. A reserva voltou a ficar ativa até o fim do prazo.",
+        "cancelada" => "Reserva cancelada. O cliente foi avisado por e-mail e o produto voltou para a vitrine.",
+        _ => null,
+    };
+
+    protected override async Task OnInitializedAsync() => day = await Reservations.ListForStoreAsync(OwnerId);
+
+    private Task ValidateCodeAsync()
+        => RunAsync(() => Reservations.ValidateCodeAsync(OwnerId, (Code ?? string.Empty).Replace(" ", string.Empty)), "codigo");
+
+    private Task UndoAsync(Guid reservationId) => RunAsync(() => Reservations.UndoPickupAsync(OwnerId, reservationId), "desfeita");
+
+    private Task CancelAsync(Guid reservationId)
+        => RunAsync(() => Reservations.CancelByStoreAsync(OwnerId, reservationId, HttpContext.Request.Form["Reason"].ToString()), "cancelada");
+
+    private async Task RunAsync(Func<Task> action, string result)
+    {
+        try
+        {
+            await action();
+        }
+        catch (DomainException ex)
+        {
+            errorMessage = ex.Message;
+            return;
+        }
+
+        Navigation.NavigateTo($"painel/reservas?ok={result}");
+    }
+
+    private static string Time(DateTimeOffset instant) => BusinessClock.ToLocal(instant).ToString("HH:mm");
+}

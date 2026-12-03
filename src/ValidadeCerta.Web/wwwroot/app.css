@@ -334,3 +334,16 @@ h1:focus {
     margin: var(--space-6) 0 0;
     text-align: center;
 }
+
+@media print {
+    .topbar,
+    .site-footer,
+    .skip-link,
+    .no-print {
+        display: none !important;
+    }
+
+    body {
+        background: #FFFFFF;
+    }
+}

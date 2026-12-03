@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using System.Security.Cryptography;
 using NetTopologySuite.Geometries;
 using ValidadeCerta.Domain.Common;
 using ValidadeCerta.Domain.Enums;
@@ -12,6 +13,8 @@ public class Store : Entity
     public const int DefaultReservationWindowMinutes = 120;
     public const int MinReservationWindowMinutes = 30;
     public const int MaxReservationWindowMinutes = 24 * 60;
+    public const int CheckInTokenLength = 16;
+    private const string CheckInTokenAlphabet = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
     public static readonly Expression<Func<Store, bool>> VisibleInShowcase = s => s.Status == StoreStatus.Approved;
 
@@ -24,6 +27,7 @@ public class Store : Entity
         WhatsApp = string.Empty;
         Document = string.Empty;
         OpeningHours = string.Empty;
+        CheckInToken = string.Empty;
         DiscountTiers = ProgressiveDiscountTiers.Default;
     }
 
@@ -47,6 +51,7 @@ public class Store : Entity
         SetDetails(name, type, whatsApp, openingHours, document);
         Status = StoreStatus.PendingApproval;
         ReservationWindowMinutes = DefaultReservationWindowMinutes;
+        CheckInToken = NewCheckInToken();
     }
 
     public Guid OwnerId { get; private set; }
@@ -72,6 +77,8 @@ public class Store : Entity
     public int ReservationWindowMinutes { get; private set; }
 
     public ProgressiveDiscountTiers DiscountTiers { get; private set; }
+
+    public string CheckInToken { get; private set; }
 
     public bool CanReceiveReservations => Status == StoreStatus.Approved;
 
@@ -136,6 +143,10 @@ public class Store : Entity
 
         ReservationWindowMinutes = minutes;
     }
+
+    public void RotateCheckInToken() => CheckInToken = NewCheckInToken();
+
+    public static string NewCheckInToken() => RandomNumberGenerator.GetString(CheckInTokenAlphabet, CheckInTokenLength);
 
     public void SetDiscountTiers(ProgressiveDiscountTiers tiers)
         => DiscountTiers = tiers ?? throw new DomainException("Informe as faixas de desconto.");

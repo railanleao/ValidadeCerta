@@ -6,9 +6,11 @@ namespace ValidadeCerta.Domain.Entities;
 
 public class Reservation : Entity
 {
-    public const int MaxQuantityPerReservation = 5;
+    public const int MaxActivePerConsumer = 3;
 
     public static readonly TimeSpan PickupTolerance = TimeSpan.FromMinutes(15);
+    public static readonly TimeSpan UndoPickupWindow = TimeSpan.FromHours(12);
+    public static readonly TimeSpan ReminderLead = TimeSpan.FromMinutes(30);
 
     private Reservation()
     {
@@ -30,7 +32,7 @@ public class Reservation : Entity
         Code = code;
         CreatedAt = createdAt;
         ExpiresAt = expiresAt;
-        Status = ReservationStatus.Pending;
+        Status = ReservationStatus.Active;
     }
 
     public Guid ProductId { get; private set; }
@@ -51,6 +53,8 @@ public class Reservation : Entity
 
     public ReservationStatus Status { get; private set; }
 
+    public PickupMethod? PickupMethod { get; private set; }
+
     public DateTimeOffset? PickedUpAt { get; private set; }
 
     public Guid? ValidatedByUserId { get; private set; }
@@ -61,21 +65,22 @@ public class Reservation : Entity
 
     public string? CancellationReason { get; private set; }
 
-    public bool? ConsumerConfirmedPickup { get; private set; }
+    public DateTimeOffset? ExpiredAt { get; private set; }
 
     public bool CountsAsNoShow { get; private set; }
 
+    public DateTimeOffset? ReminderSentAt { get; private set; }
+
     public decimal TotalPrice => UnitPrice * Quantity;
 
-    public static DateTimeOffset CalculateExpiration(
-        DateTimeOffset now,
-        int reservationWindowMinutes,
-        DateTimeOffset storeClosesAt,
-        DateTimeOffset endOfExpirationDay)
+    public DateTimeOffset PickupDeadline => ExpiresAt + PickupTolerance;
+
+    public bool IsActive => Status == ReservationStatus.Active;
+
+    public static DateTimeOffset CalculateExpiration(DateTimeOffset now, int reservationWindowMinutes, DateTimeOffset endOfExpirationDay)
     {
         var byWindow = now.AddMinutes(reservationWindowMinutes);
-        var earliest = byWindow < storeClosesAt ? byWindow : storeClosesAt;
-        return earliest < endOfExpirationDay ? earliest : endOfExpirationDay;
+        return byWindow < endOfExpirationDay ? byWindow : endOfExpirationDay;
     }
 
     public static Reservation Create(
@@ -83,6 +88,7 @@ public class Reservation : Entity
         Product product,
         Consumer consumer,
         int quantity,
+        int activeReservations,
         ReservationCode code,
         DateTimeOffset now,
         DateOnly today,
@@ -99,9 +105,13 @@ public class Reservation : Entity
         if (!consumer.EmailConfirmed)
             throw new DomainException("Confirme seu e-mail para reservar.");
         if (consumer.IsSuspended(now))
-            throw new DomainException("Sua conta está suspensa para novas reservas.");
-        if (quantity is < 1 or > MaxQuantityPerReservation)
-            throw new DomainException($"A quantidade deve ser entre 1 e {MaxQuantityPerReservation}.");
+            throw new DomainException($"Novas reservas estão bloqueadas até {consumer.SuspendedUntil:dd/MM} por reservas não retiradas.");
+        if (activeReservations >= MaxActivePerConsumer)
+            throw new DomainException($"Você já tem {MaxActivePerConsumer} reservas ativas. Retire ou cancele uma para reservar outra.");
+        if (quantity < 1)
+            throw new DomainException("Reserve pelo menos 1 unidade.");
+        if (quantity > product.AvailableQuantity)
+            throw new DomainException($"Só há {product.AvailableQuantity} disponível(is) para reserva.");
         if (expiresAt <= now)
             throw new DomainException("O prazo da reserva deve ser no futuro.");
 
@@ -110,29 +120,54 @@ public class Reservation : Entity
         return new Reservation(product, consumer, quantity, code, now, expiresAt);
     }
 
-    public void ConfirmPickup(Product product, ReservationCode code, Guid validatedByUserId, DateTimeOffset now)
+    public bool CanBePickedUp(DateTimeOffset now) => IsActive && now <= PickupDeadline;
+
+    public void ConfirmPickupByQr(Product product, Guid consumerId, DateTimeOffset now)
     {
         EnsureSameProduct(product);
-        EnsurePending();
+
+        if (consumerId != ConsumerId)
+            throw new DomainException("Esta reserva é de outra pessoa.");
+
+        ConfirmPickup(product, Enums.PickupMethod.StoreQr, validatedByUserId: null, now);
+    }
+
+    public void ConfirmPickupByCode(Product product, ReservationCode code, Guid validatedByUserId, DateTimeOffset now)
+    {
+        EnsureSameProduct(product);
 
         if (code != Code)
             throw new DomainException("Código de reserva inválido.");
-        if (now > ExpiresAt + PickupTolerance)
-            throw new DomainException("O prazo desta reserva já terminou.");
 
-        product.ConfirmPickup(Quantity);
-        Status = ReservationStatus.PickedUp;
-        PickedUpAt = now;
-        ValidatedByUserId = validatedByUserId;
+        ConfirmPickup(product, Enums.PickupMethod.StoreCode, validatedByUserId, now);
+    }
+
+    public bool CanUndoPickup(DateTimeOffset now)
+        => Status == ReservationStatus.PickedUp && PickedUpAt is { } pickedUpAt && now - pickedUpAt <= UndoPickupWindow;
+
+    public void UndoPickup(Product product, DateTimeOffset now)
+    {
+        EnsureSameProduct(product);
+
+        if (Status != ReservationStatus.PickedUp)
+            throw new DomainException("Só retiradas confirmadas podem ser desfeitas.");
+        if (!CanUndoPickup(now))
+            throw new DomainException("A retirada só pode ser desfeita em até 12 horas.");
+
+        product.UndoPickup(Quantity);
+        Status = ReservationStatus.Active;
+        PickupMethod = null;
+        PickedUpAt = null;
+        ValidatedByUserId = null;
+
+        if (now > PickupDeadline)
+            Expire(product, now, countsAsNoShow: false);
     }
 
     public void CancelByConsumer(Product product, DateTimeOffset now)
     {
         EnsureSameProduct(product);
-        EnsurePending();
-
-        if (now > ExpiresAt)
-            throw new DomainException("O prazo para cancelar esta reserva já terminou.");
+        EnsureActive();
 
         Cancel(product, CancellationSource.Consumer, reason: null, now);
     }
@@ -140,7 +175,7 @@ public class Reservation : Entity
     public void CancelByStore(Product product, string reason, DateTimeOffset now)
     {
         EnsureSameProduct(product);
-        EnsurePending();
+        EnsureActive();
 
         if (string.IsNullOrWhiteSpace(reason))
             throw new DomainException("Informe o motivo do cancelamento.");
@@ -152,39 +187,34 @@ public class Reservation : Entity
     {
         EnsureSameProduct(product);
 
-        if (Status != ReservationStatus.Pending || now <= ExpiresAt + PickupTolerance)
+        if (!IsActive || now <= PickupDeadline)
             return false;
 
-        Expire(product, countsAsNoShow: true);
+        Expire(product, now, countsAsNoShow: true);
         return true;
     }
 
-    public void ExpireDueToProductExpiration(Product product)
+    public bool IsReminderDue(DateTimeOffset now)
+        => IsActive
+            && ReminderSentAt is null
+            && ExpiresAt - CreatedAt > ReminderLead
+            && now >= ExpiresAt - ReminderLead
+            && now < ExpiresAt;
+
+    public void MarkReminderSent(DateTimeOffset now) => ReminderSentAt = now;
+
+    private void ConfirmPickup(Product product, PickupMethod method, Guid? validatedByUserId, DateTimeOffset now)
     {
-        EnsureSameProduct(product);
-        EnsurePending();
+        EnsureActive();
 
-        Expire(product, countsAsNoShow: false);
-    }
+        if (now > PickupDeadline)
+            throw new DomainException("O prazo desta reserva já terminou.");
 
-    public void RegisterConsumerAnswer(bool pickedUp)
-    {
-        if (Status is not (ReservationStatus.PickedUp or ReservationStatus.Expired))
-            throw new DomainException("Esta reserva não aguarda confirmação.");
-        if (ConsumerConfirmedPickup is not null)
-            throw new DomainException("A confirmação já foi registrada.");
-
-        ConsumerConfirmedPickup = pickedUp;
-
-        if (Status == ReservationStatus.PickedUp && !pickedUp)
-        {
-            Status = ReservationStatus.Disputed;
-        }
-        else if (Status == ReservationStatus.Expired && pickedUp)
-        {
-            Status = ReservationStatus.Disputed;
-            CountsAsNoShow = false;
-        }
+        product.ConfirmPickup(Quantity);
+        Status = ReservationStatus.PickedUp;
+        PickupMethod = method;
+        PickedUpAt = now;
+        ValidatedByUserId = validatedByUserId;
     }
 
     private void Cancel(Product product, CancellationSource source, string? reason, DateTimeOffset now)
@@ -196,17 +226,18 @@ public class Reservation : Entity
         CancelledAt = now;
     }
 
-    private void Expire(Product product, bool countsAsNoShow)
+    private void Expire(Product product, DateTimeOffset now, bool countsAsNoShow)
     {
         product.ReleaseReservation(Quantity);
         Status = ReservationStatus.Expired;
+        ExpiredAt = now;
         CountsAsNoShow = countsAsNoShow;
     }
 
-    private void EnsurePending()
+    private void EnsureActive()
     {
-        if (Status != ReservationStatus.Pending)
-            throw new DomainException("Só reservas pendentes podem ser alteradas.");
+        if (!IsActive)
+            throw new DomainException("Esta reserva não está mais ativa.");
     }
 
     private void EnsureSameProduct(Product product)
