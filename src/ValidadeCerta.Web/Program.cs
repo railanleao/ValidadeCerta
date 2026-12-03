@@ -6,6 +6,7 @@ using ValidadeCerta.Web.Components;
 using ValidadeCerta.Web.Identity;
 using ValidadeCerta.Web.Products;
 using ValidadeCerta.Web.Reservations;
+using ValidadeCerta.Web.Seo;
 using ValidadeCerta.Web.Showcase;
 using ValidadeCerta.Web.Stores;
 
@@ -65,5 +66,6 @@ app.MapRazorComponents<App>()
 
 app.MapIdentityEndpoints();
 app.MapCheckInEndpoints();
+app.MapSeoEndpoints();
 
 await app.RunAsync();
