@@ -13,6 +13,22 @@
 
     <p><a href="/">← Ver todas as ofertas</a></p>
 
+    @if (QrToken is not null)
+    {
+        <div class="qr-notice" role="status">
+            @if (HttpContext.User.Identity?.IsAuthenticated == true)
+            {
+                <p><strong>Você não tem reserva ativa nesta loja.</strong></p>
+                <p class="muted">Se a sua reserva expirou ou foi feita em outra loja, confira em <a href="reservas">Minhas reservas</a>. Aproveite as ofertas abaixo.</p>
+            }
+            else
+            {
+                <p><strong>Tem reserva aqui?</strong> Entre na sua conta para confirmar a retirada.</p>
+                <Button Href="@($"entrar?ReturnUrl={Uri.EscapeDataString("/" + ReservationService.CheckInPath(QrToken))}")" Icon="user">Entrar e confirmar</Button>
+            }
+        </div>
+    }
+
     <header class="store-header">
         <div class="stack">
             <h1>@store.Name</h1>
@@ -67,6 +83,11 @@
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "qr")]
+    private string? Qr { get; set; }
+
+    private string? QrToken => Qr is { Length: > 0 and <= Store.CheckInTokenLength } token && token.All(char.IsAsciiLetterOrDigit) ? token : null;
 
     protected override async Task OnParametersSetAsync()
     {

@@ -210,6 +210,26 @@ namespace ValidadeCerta.Infrastructure.Persistence.Migrations
                     b.ToTable("user_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("ValidadeCerta.Domain.Entities.CheckInScanCount", b =>
+                {
+                    b.Property<Guid>("StoreId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("store_id");
+
+                    b.Property<DateTimeOffset>("Hour")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("hour");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer")
+                        .HasColumnName("count");
+
+                    b.HasKey("StoreId", "Hour")
+                        .HasName("pk_check_in_scan_counts");
+
+                    b.ToTable("check_in_scan_counts", (string)null);
+                });
+
             modelBuilder.Entity("ValidadeCerta.Domain.Entities.Consumer", b =>
                 {
                     b.Property<Guid>("Id")
@@ -510,10 +530,6 @@ namespace ValidadeCerta.Infrastructure.Persistence.Migrations
                         .HasColumnName("code")
                         .IsFixedLength();
 
-                    b.Property<bool?>("ConsumerConfirmedPickup")
-                        .HasColumnType("boolean")
-                        .HasColumnName("consumer_confirmed_pickup");
-
                     b.Property<Guid>("ConsumerId")
                         .HasColumnType("uuid")
                         .HasColumnName("consumer_id");
@@ -526,6 +542,10 @@ namespace ValidadeCerta.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTimeOffset?>("ExpiredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expired_at");
+
                     b.Property<DateTimeOffset>("ExpiresAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at");
@@ -534,6 +554,11 @@ namespace ValidadeCerta.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("picked_up_at");
 
+                    b.Property<string>("PickupMethod")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("pickup_method");
+
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uuid")
                         .HasColumnName("product_id");
@@ -541,6 +566,10 @@ namespace ValidadeCerta.Infrastructure.Persistence.Migrations
                     b.Property<int>("Quantity")
                         .HasColumnType("integer")
                         .HasColumnName("quantity");
+
+                    b.Property<DateTimeOffset?>("ReminderSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reminder_sent_at");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -561,6 +590,12 @@ namespace ValidadeCerta.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("validated_by_user_id");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_reservations");
 
@@ -576,7 +611,10 @@ namespace ValidadeCerta.Infrastructure.Persistence.Migrations
                     b.HasIndex("StoreId", "Code")
                         .IsUnique()
                         .HasDatabaseName("ix_reservations_store_id_code")
-                        .HasFilter("status = 'Pending'");
+                        .HasFilter("status = 'Active'");
+
+                    b.HasIndex("StoreId", "CreatedAt")
+                        .HasDatabaseName("ix_reservations_store_id_created_at");
 
                     b.ToTable("reservations", (string)null);
                 });
@@ -592,6 +630,12 @@ namespace ValidadeCerta.Infrastructure.Persistence.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("character varying(250)")
                         .HasColumnName("address");
+
+                    b.Property<string>("CheckInToken")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("check_in_token");
 
                     b.Property<string>("DiscountTiers")
                         .IsRequired()
@@ -654,6 +698,10 @@ namespace ValidadeCerta.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_stores");
+
+                    b.HasIndex("CheckInToken")
+                        .IsUnique()
+                        .HasDatabaseName("ix_stores_check_in_token");
 
                     b.HasIndex("Location")
                         .HasDatabaseName("ix_stores_location");
@@ -821,6 +869,16 @@ namespace ValidadeCerta.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_tokens_users_user_id");
+                });
+
+            modelBuilder.Entity("ValidadeCerta.Domain.Entities.CheckInScanCount", b =>
+                {
+                    b.HasOne("ValidadeCerta.Domain.Entities.Store", null)
+                        .WithMany()
+                        .HasForeignKey("StoreId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_check_in_scan_counts_stores_store_id");
                 });
 
             modelBuilder.Entity("ValidadeCerta.Domain.Entities.CounterSale", b =>

@@ -35,6 +35,55 @@ public static class EmailTemplates
             link: link,
             footer: "O link vale por 24 horas. Se você não pediu para redefinir a senha, ignore este e-mail: sua senha continua a mesma.");
 
+    public static EmailMessage ReservationReminder(
+        string toAddress,
+        string name,
+        string productName,
+        int quantity,
+        string storeName,
+        string storeAddress,
+        DateTimeOffset expiresAtLocal,
+        string code,
+        string link)
+        => Build(
+            toAddress,
+            name,
+            subject: $"Sua reserva vence às {expiresAtLocal:HH:mm} · Validade Certa",
+            title: "Sua reserva está perto do fim do prazo",
+            paragraphs:
+            [
+                $"Olá, {FirstName(name)}!",
+                $"Sua reserva de {quantity} × {productName} em {storeName} vale até as {expiresAtLocal:HH:mm}.",
+                $"Endereço: {storeAddress}.",
+                $"Na loja, escaneie o QR Code do balcão para confirmar a retirada. Sem internet? Mostre o código {code} no caixa.",
+            ],
+            buttonText: "Ver minhas reservas",
+            link: link,
+            footer: "Não vai conseguir ir? Cancele a reserva para liberar o produto para outra pessoa.");
+
+    public static EmailMessage ReservationCancelledByStore(
+        string toAddress,
+        string name,
+        string productName,
+        string storeName,
+        string reason,
+        string link)
+        => Build(
+            toAddress,
+            name,
+            subject: "Sua reserva foi cancelada pela loja · Validade Certa",
+            title: "Reserva cancelada pela loja",
+            paragraphs:
+            [
+                $"Olá, {FirstName(name)}!",
+                $"{storeName} cancelou sua reserva de {productName}.",
+                $"Motivo informado pela loja: {reason}",
+                "Este cancelamento não conta contra você. Que tal ver outras ofertas perto de você?",
+            ],
+            buttonText: "Ver ofertas",
+            link: link,
+            footer: "Você recebeu este e-mail porque tinha uma reserva ativa no Validade Certa.");
+
     private static EmailMessage Build(
         string toAddress,
         string name,

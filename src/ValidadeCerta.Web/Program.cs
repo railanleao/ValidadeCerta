@@ -5,6 +5,7 @@ using ValidadeCerta.Web.Common;
 using ValidadeCerta.Web.Components;
 using ValidadeCerta.Web.Identity;
 using ValidadeCerta.Web.Products;
+using ValidadeCerta.Web.Reservations;
 using ValidadeCerta.Web.Showcase;
 using ValidadeCerta.Web.Stores;
 
@@ -31,6 +32,9 @@ builder.Services.Configure<LegalOptions>(builder.Configuration.GetSection("Legal
 builder.Services.AddScoped<StoreService>();
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<ShowcaseService>();
+builder.Services.AddScoped<ReservationService>();
+builder.Services.AddSingleton(SiteUrl.From(builder.Configuration));
+builder.Services.AddHostedService<ReservationMaintenanceService>();
 
 var app = builder.Build();
 
@@ -60,5 +64,6 @@ app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
 app.MapIdentityEndpoints();
+app.MapCheckInEndpoints();
 
 await app.RunAsync();
