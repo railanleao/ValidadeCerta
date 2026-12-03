@@ -1,0 +1,104 @@
+@page "/painel/cartaz"
+@attribute [Authorize(Policy = IdentityServiceCollectionExtensions.StoreOwnerPolicy)]
+@using ValidadeCerta.Domain.Common
+@using ValidadeCerta.Domain.Entities
+@inject StoreService StoreService
+@inject ReservationService Reservations
+@inject NavigationManager Navigation
+
+<PageTitle>Cartaz do balcão · Validade Certa</PageTitle>
+
+<div class="no-print">
+    <p><a href="painel">← Painel da loja</a></p>
+    <h1>Cartaz do balcão</h1>
+</div>
+
+@if (store is null)
+{
+    <p class="muted">Cadastre sua loja para gerar o cartaz.</p>
+}
+else
+{
+    <div class="no-print stack">
+        <StatusMessage Message="@errorMessage" />
+        @if (Rotated)
+        {
+            <p class="alert alert-info" role="status">Novo QR gerado. O cartaz anterior não funciona mais: imprima este e troque no balcão.</p>
+        }
+        @if (!store.CanReceiveReservations)
+        {
+            <p class="alert alert-error" role="alert">O QR só funciona depois que a loja for aprovada.</p>
+        }
+        <p class="muted">Imprima e deixe no balcão ou no caixa. Quem escaneia sem reserva vê as ofertas da loja. Quem tem reserva confirma a retirada sozinho, sem você precisar dar baixa.</p>
+        <div class="poster-actions">
+            <button type="button" class="print-button" onclick="window.print()"><Icon Name="printer" Size="20" /> Imprimir cartaz</button>
+        </div>
+    </div>
+
+    <article class="poster" aria-label="Cartaz para imprimir">
+        <p class="poster-brand"><Icon Name="leaf" Size="28" /> Validade Certa</p>
+        <h2 class="poster-title">Ofertas perto da validade, com desconto</h2>
+        <div class="poster-qr" role="img" aria-label="QR Code da loja @store.Name">@((MarkupString)qrSvg)</div>
+        <p class="poster-text"><strong>Escaneie com a câmera do celular</strong></p>
+        <p class="poster-text">Veja as ofertas de <strong>@store.Name</strong> e confirme a retirada da sua reserva.</p>
+        <p class="poster-url">@checkInUrl</p>
+    </article>
+
+    <section class="no-print stats" aria-labelledby="stats-title">
+        <h2 id="stats-title" class="section-title">Escaneamentos</h2>
+        <p class="tabular"><strong>@stats.Today</strong> hoje · <strong>@stats.Last7Days</strong> nos últimos 7 dias</p>
+        <p class="muted">Contamos só a quantidade por horário, sem identificar quem escaneou.</p>
+    </section>
+
+    <section class="no-print form-section rotate" aria-labelledby="rotate-title">
+        <h2 id="rotate-title" class="section-title">Gerar novo QR</h2>
+        <p class="muted">Use se o cartaz foi copiado ou exposto fora da loja. O QR atual deixa de funcionar na hora, e você precisa imprimir o novo.</p>
+        <details>
+            <summary>Quero gerar um novo QR</summary>
+            <form method="post" @formname="rotate-token" @onsubmit="RotateAsync">
+                <AntiforgeryToken />
+                <Button Type="submit" Variant="ButtonVariant.Secondary" Icon="refresh-cw">Confirmar: gerar novo QR</Button>
+            </form>
+        </details>
+    </section>
+}
+
+@code {
+    private Store? store;
+    private string qrSvg = string.Empty;
+    private string checkInUrl = string.Empty;
+    private CheckInScanStats stats = new(0, 0);
+    private string? errorMessage;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "novo")]
+    private bool Rotated { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        store = await StoreService.GetByOwnerAsync(HttpContext.User.GetUserId());
+        if (store is null)
+            return;
+
+        checkInUrl = Navigation.BaseUri + ReservationService.CheckInPath(store.CheckInToken);
+        qrSvg = CheckInQrCode.Svg(checkInUrl);
+        stats = await Reservations.GetScanStatsAsync(store.Id);
+    }
+
+    private async Task RotateAsync()
+    {
+        try
+        {
+            await Reservations.RotateCheckInTokenAsync(HttpContext.User.GetUserId());
+        }
+        catch (DomainException ex)
+        {
+            errorMessage = ex.Message;
+            return;
+        }
+
+        Navigation.NavigateTo("painel/cartaz?novo=true");
+    }
+}

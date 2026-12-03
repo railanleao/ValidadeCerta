@@ -1,0 +1,126 @@
+.poster-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+.poster {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    max-width: 520px;
+    margin: var(--space-6) auto;
+    padding: var(--space-8) var(--space-6);
+    border: 2px dashed var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    text-align: center;
+}
+
+.poster p,
+.poster h2 {
+    margin: 0;
+}
+
+.poster-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-primary);
+    font-family: var(--font-heading);
+    font-size: var(--text-xl);
+    font-weight: 800;
+}
+
+.poster-title {
+    font-size: var(--text-xl);
+}
+
+.poster-qr {
+    width: min(100%, 320px);
+}
+
+.poster-qr ::deep svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.poster-text {
+    font-size: var(--text-lg);
+}
+
+.poster-url {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    word-break: break-all;
+}
+
+.section-title {
+    margin: 0;
+    font-size: var(--text-lg);
+}
+
+.stats p {
+    margin: var(--space-2) 0 0;
+}
+
+.rotate {
+    margin-top: var(--space-6);
+}
+
+.rotate p {
+    margin: 0;
+}
+
+.rotate summary {
+    min-height: var(--touch-target);
+    display: flex;
+    align-items: center;
+    color: var(--color-action);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+@media print {
+    .poster {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        border: none;
+    }
+
+    .poster-title {
+        font-size: 2.25rem;
+    }
+
+    .poster-qr {
+        width: 11cm;
+    }
+
+    .poster-text {
+        font-size: 1.5rem;
+    }
+}
+
+.print-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--touch-target);
+    padding: var(--space-2) var(--space-4);
+    border: 2px solid transparent;
+    border-radius: var(--radius-pill);
+    background: var(--color-action);
+    color: var(--color-text-inverse);
+    font-family: var(--font-body);
+    font-size: var(--text-md);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.print-button:hover {
+    background: var(--color-action-dark);
+}

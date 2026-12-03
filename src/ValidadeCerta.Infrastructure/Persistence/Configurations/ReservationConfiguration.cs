@@ -20,9 +20,12 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
             .IsFixedLength();
 
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(30);
+        builder.Property(r => r.PickupMethod).HasConversion<string>().HasMaxLength(30);
         builder.Property(r => r.CancelledBy).HasConversion<string>().HasMaxLength(30);
         builder.Property(r => r.CancellationReason).HasMaxLength(500);
         builder.Property(r => r.UnitPrice).HasPrecision(10, 2);
+
+        builder.Property<uint>("Version").IsRowVersion();
 
         builder.HasOne<Product>()
             .WithMany()
@@ -41,11 +44,14 @@ public class ReservationConfiguration : IEntityTypeConfiguration<Reservation>
 
         builder.HasIndex(r => new { r.StoreId, r.Code })
             .IsUnique()
-            .HasFilter($"status = '{nameof(ReservationStatus.Pending)}'");
+            .HasFilter($"status = '{nameof(ReservationStatus.Active)}'");
 
         builder.HasIndex(r => new { r.ConsumerId, r.Status });
         builder.HasIndex(r => new { r.Status, r.ExpiresAt });
+        builder.HasIndex(r => new { r.StoreId, r.CreatedAt });
 
         builder.Ignore(r => r.TotalPrice);
+        builder.Ignore(r => r.PickupDeadline);
+        builder.Ignore(r => r.IsActive);
     }
 }

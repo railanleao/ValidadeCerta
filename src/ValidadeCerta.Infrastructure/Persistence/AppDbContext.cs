@@ -22,6 +22,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<Consumer> Consumers => Set<Consumer>();
 
+    public DbSet<CheckInScanCount> CheckInScanCounts => Set<CheckInScanCount>();
+
     public DbSet<PartnerInstitution> PartnerInstitutions => Set<PartnerInstitution>();
 
     public DbSet<Donation> Donations => Set<Donation>();

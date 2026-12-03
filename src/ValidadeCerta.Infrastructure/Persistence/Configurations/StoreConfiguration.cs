@@ -32,6 +32,9 @@ public class StoreConfiguration : IEntityTypeConfiguration<Store>
             .HasColumnType("jsonb")
             .HasConversion(DiscountTiersJson.Converter, DiscountTiersJson.Comparer);
 
+        builder.Property(s => s.CheckInToken).HasMaxLength(Store.CheckInTokenLength).IsRequired();
+        builder.HasIndex(s => s.CheckInToken).IsUnique();
+
         builder.HasIndex(s => s.OwnerId).IsUnique();
         builder.HasIndex(s => s.Status);
 

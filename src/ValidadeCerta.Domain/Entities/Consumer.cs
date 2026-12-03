@@ -4,6 +4,11 @@ namespace ValidadeCerta.Domain.Entities;
 
 public class Consumer : Entity
 {
+    public const int NoShowLimit = 3;
+
+    public static readonly TimeSpan NoShowWindow = TimeSpan.FromDays(30);
+    public static readonly TimeSpan NoShowSuspension = TimeSpan.FromDays(7);
+
     private Consumer()
     {
         Name = string.Empty;
@@ -50,4 +55,13 @@ public class Consumer : Entity
     public void Suspend(DateTimeOffset until) => SuspendedUntil = until;
 
     public void LiftSuspension() => SuspendedUntil = null;
+
+    public bool ApplyNoShowPolicy(int noShowsInWindow, DateTimeOffset now)
+    {
+        if (noShowsInWindow < NoShowLimit || IsSuspended(now))
+            return false;
+
+        SuspendedUntil = now + NoShowSuspension;
+        return true;
+    }
 }
