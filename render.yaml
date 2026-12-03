@@ -55,3 +55,5 @@ services:
         sync: false
       - key: Email__Smtp__Password
         sync: false
+      - key: Seo__GoogleSiteVerification
+        sync: false

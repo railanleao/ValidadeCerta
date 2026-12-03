@@ -509,6 +509,7 @@ Qualquer provedor S3 compatível serve. Crie um bucket com **leitura pública** 
 | `Legal__ControllerName` / `Legal__ControllerDocument` / `Legal__ContactEmail` / `Legal__ContactPhone` | razão social, CNPJ, e-mail e celular de contato exibidos em Sobre, nos Termos e na Política de privacidade |
 | `Email__FromAddress` / `Email__Smtp__Username` / `Email__Smtp__Password` | remetente e credenciais SMTP dos e-mails de confirmação e de nova senha. No Gmail: o próprio endereço e uma senha de app (Conta Google → Segurança → Senhas de app). `Email__Smtp__Host` e `Email__Smtp__Port` já vêm com `smtp.gmail.com` e `587`; para trocar de provedor (ex.: Brevo), basta mudar essas variáveis |
 | `Site__BaseUrl` (opcional) | endereço público usado nos links dos e-mails de lembrete de reserva. Se não for definido, usa a `RENDER_EXTERNAL_URL` que o Render preenche sozinho; defina só ao usar domínio próprio |
+| `Seo__GoogleSiteVerification` (opcional) | código da meta tag de verificação do Google Search Console (só o valor de `content`). O site também publica `/robots.txt` e `/sitemap.xml` com as páginas públicas, lojas aprovadas e produtos visíveis |
 
 3. Depois do primeiro deploy, confira `https://<serviço>.onrender.com/health` (deve responder `Healthy`) e `/health/db` (testa a conexão com o banco).
 
